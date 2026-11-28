@@ -9,25 +9,35 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
+/**
+ * Thong ke & bao cao kinh doanh (native SQL tren 18 bang + 02_Migration_POS.sql).
+ * Quy uoc: doanh thu = don HOAN_THANH theo ngayGiaoThanhCong; don huy theo ngayHuy.
+ * Giao dien va file Excel deu lay du lieu tu layTatCa() nen luon dong bo.
+ * KHONG co bat ky thong ke / xep hang khach hang nao. Khach hang chi la cot nhan dien trong bang doi soat.
+ */
 public class BaoCaoService {
 
+    /** Chua co gia nhap -> gia von uoc tinh = 70% thanh tien ban. */
     private static final BigDecimal TY_LE_GIA_VON = new BigDecimal("0.70");
     private static final BigDecimal TRAM = BigDecimal.valueOf(100);
-
-    private static final String DK_DOANH_THU =
+    private static final String DK_DT =
             " hd.trangThai = 'HOAN_THANH' AND hd.ngayGiaoThanhCong >= :tu AND hd.ngayGiaoThanhCong < :den ";
+    private static final String TU_CHI_TIET =
+            "FROM dbo.HoaDonChiTiet ct JOIN dbo.HoaDon hd ON hd.maHoaDon = ct.maHoaDon WHERE";
+    private static final DateTimeFormatter DMY_HM = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    // ------------------------------------------------------------ tien ich
     private static BigDecimal bd(Object o) { return o == null ? BigDecimal.ZERO : new BigDecimal(o.toString()); }
     private static long lg(Object o) { return o == null ? 0 : ((Number) o).longValue(); }
 
-    private static String ngayGio(Object o) {
-        LocalDateTime t = null;
-        if (o instanceof Timestamp) t = ((Timestamp) o).toLocalDateTime();
-        else if (o instanceof LocalDateTime) t = (LocalDateTime) o;
-        return t == null ? "" : t.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    private static LocalDateTime thoiGian(Object o) {
+        if (o instanceof Timestamp) return ((Timestamp) o).toLocalDateTime();
+        if (o instanceof LocalDateTime) return (LocalDateTime) o;
+        return null;
     }
 
     private static Map<String, Object> row(Object... kv) {
@@ -37,13 +47,20 @@ public class BaoCaoService {
     }
 
     private static BigDecimal tyLe(BigDecimal phan, BigDecimal tong) {
-        return tong.signum() == 0 ? BigDecimal.ZERO
-                : phan.multiply(TRAM).divide(tong, 1, RoundingMode.HALF_UP);
+        return tong.signum() == 0 ? BigDecimal.ZERO : phan.multiply(TRAM).divide(tong, 1, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal chia(BigDecimal a, long n) {
+        return n == 0 ? BigDecimal.ZERO : a.divide(BigDecimal.valueOf(n), 0, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal giaVon(BigDecimal doanhThuBan) {
+        return doanhThuBan.multiply(TY_LE_GIA_VON).setScale(0, RoundingMode.HALF_UP);
     }
 
     private List<Object[]> query(String sql, Map<String, Object> params) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            var q = s.createNativeQuery(sql);
+            var q = s.createNativeQuery(sql); // khong truyen Object[].class de chay ca Hibernate 5 lan 6
             params.forEach(q::setParameter);
             @SuppressWarnings("unchecked")
             List<Object[]> kq = q.getResultList();
@@ -51,117 +68,258 @@ public class BaoCaoService {
         }
     }
 
-    private static Map<String, Object> khoang(LocalDate tuNgay, LocalDate denNgay) {
-        return Map.of("tu", tuNgay.atStartOfDay(), "den", denNgay.plusDays(1).atStartOfDay());
+    // ------------------------------------------------------------ kenh ban
+    /** ALL/rong -> null (khong loc). POS hoac TAI_QUAY -> TAI_QUAY. ONLINE -> ONLINE. */
+    public static String chuanHoaKenh(String k) {
+        if (k == null) return null;
+        switch (k.trim().toUpperCase()) {
+            case "ONLINE": return "ONLINE";
+            case "POS": case "TAI_QUAY": return "TAI_QUAY";
+            default: return null;
+        }
     }
 
-    public Map<String, Object> layKpi(LocalDate tuNgay, LocalDate denNgay) {
-        var p = khoang(tuNgay, denNgay);
+    public static String nhanKenh(String kenh) {
+        if (kenh == null) return "Tất cả";
+        return kenh.equals("TAI_QUAY") ? "Tại quầy (POS)" : "Online";
+    }
 
-        Object[] a = query("SELECT COUNT(*) AS soDon, COALESCE(SUM(hd.tongTien),0) AS doanhThu FROM dbo.HoaDon hd WHERE" + DK_DOANH_THU, p).get(0);
+    private static String nhanThanhToan(String ma) {
+        if (ma == null || ma.equals("CHUA_GHI_NHAN")) return "Chưa ghi nhận (đơn online)";
+        switch (ma) {
+            case "TIEN_MAT": return "Tiền mặt";
+            case "CHUYEN_KHOAN": return "Chuyển khoản";
+            case "THE": return "Thẻ";
+            default: return ma;
+        }
+    }
+
+    private static String dkKenh(String kenh) { return kenh == null ? "" : " AND hd.kenhBan = :kenh "; }
+
+    private static Map<String, Object> tham(LocalDate tu, LocalDate den, String kenh) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("tu", tu.atStartOfDay());
+        p.put("den", den.plusDays(1).atStartOfDay());
+        if (kenh != null) p.put("kenh", kenh);
+        return p;
+    }
+
+    // ------------------------------------------------------------ tong hop
+    public Map<String, Object> layTatCa(LocalDate tu, LocalDate den, String kenhUi, YearMonth thang) {
+        String kenh = chuanHoaKenh(kenhUi);
+        Map<String, Object> kpi = layKpi(tu, den, kenh);
+        List<Map<String, Object>> sp = tatCaSanPhamThang(thang, kenh);
+
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("tuNgay", tu);
+        d.put("denNgay", den);
+        d.put("kenhNhan", nhanKenh(kenh));
+        d.put("thangTopSp", thang);
+        d.put("thoiDiemXuat", LocalDateTime.now());
+        d.put("kpi", kpi);
+        d.put("soSanh", laySoSanhKyTruoc(tu, den, kenh, kpi));
+        d.put("theoThang", theoThang(tu, den));
+        d.put("chuoi", layChuoiThoiGian(tu, den, kenh));
+        d.put("topSp", new ArrayList<>(sp.subList(0, Math.min(10, sp.size()))));
+        d.put("noiBat", noiBat(sp));
+        d.put("nhanVien", layHieuSuatNhanVien(tu, den, kenh, bd(kpi.get("doanhThu"))));
+        d.put("coCauKenh", layCoCauKenh(tu, den, kenh, bd(kpi.get("doanhThu"))));
+        d.put("coCauThanhToan", layCoCauThanhToan(tu, den, kenh, bd(kpi.get("doanhThu"))));
+        d.put("coCauTrangThai", layCoCauTrangThai(kpi));
+        d.put("hoaDon", layHoaDonDoiSoat(tu, den, kenh));
+        return d;
+    }
+
+    // ------------------------------------------------------------ KPI
+    public Map<String, Object> layKpi(LocalDate tu, LocalDate den, String kenh) {
+        Map<String, Object> p = tham(tu, den, kenh);
+        String k = dkKenh(kenh);
+
+        Object[] a = query("SELECT COUNT(*) AS soDon, COALESCE(SUM(hd.tongTien),0) AS tong FROM dbo.HoaDon hd WHERE" + DK_DT + k, p).get(0);
         long soDon = lg(a[0]);
         BigDecimal doanhThu = bd(a[1]);
 
-        Object[] g = query("SELECT COALESCE(SUM(ct.thanhTien),0) AS tongTien, 0 AS dummy FROM dbo.HoaDonChiTiet ct "
-                + "JOIN dbo.HoaDon hd ON hd.maHoaDon = ct.maHoaDon WHERE" + DK_DOANH_THU, p).get(0);
-        BigDecimal giaVon = bd(g[0]).multiply(TY_LE_GIA_VON).setScale(0, RoundingMode.HALF_UP);
-        BigDecimal loiNhuan = doanhThu.subtract(giaVon);
+        Object[] g = query("SELECT COALESCE(SUM(ct.thanhTien),0) AS tong, 0 AS cot2 " + TU_CHI_TIET + DK_DT + k, p).get(0);
+        BigDecimal von = giaVon(bd(g[0]));
+        BigDecimal loiNhuan = doanhThu.subtract(von);
 
-        Object[] h = query("SELECT COUNT(*) AS soDonHuy, COALESCE(SUM(hd.tongTien),0) AS giaTriHuy FROM dbo.HoaDon hd "
-                + "WHERE hd.trangThai = 'DA_HUY' AND hd.ngayHuy >= :tu AND hd.ngayHuy < :den", p).get(0);
+        Object[] h = query("SELECT COUNT(*) AS soDon, COALESCE(SUM(hd.tongTien),0) AS tong FROM dbo.HoaDon hd "
+                + "WHERE hd.trangThai = 'DA_HUY' AND hd.ngayHuy >= :tu AND hd.ngayHuy < :den" + k, p).get(0);
+        BigDecimal giaTriHuy = bd(h[1]);
 
-        return row(
-                "doanhThu", doanhThu,
-                "soDon", soDon,
-                "aov", soDon == 0 ? BigDecimal.ZERO : doanhThu.divide(BigDecimal.valueOf(soDon), 0, RoundingMode.HALF_UP),
-                "loiNhuan", loiNhuan,
-                "bienLoiNhuan", tyLe(loiNhuan, doanhThu),
-                "soDonHuy", lg(h[0]),
-                "giaTriHuy", bd(h[1]));
+        // CSDL khong co trang thai HOAN_TRA (CK_HoaDon_trangThai) va khong co ngay hoan tra -> khong tao so lieu.
+        return row("doanhThu", doanhThu, "soDon", soDon, "aov", chia(doanhThu, soDon),
+                "giaVon", von, "loiNhuan", loiNhuan, "bienLoiNhuan", tyLe(loiNhuan, doanhThu),
+                "soDonHuy", lg(h[0]), "giaTriHuy", giaTriHuy,
+                "hoTroHoanTra", false, "soDonHoanTra", null, "giaTriHoanTra", null,
+                "thatThoat", giaTriHuy);
     }
 
-    public Map<String, List<?>> layDoanhThuBieuDo(LocalDate tuNgay, LocalDate denNgay) {
-        boolean theoThang = ChronoUnit.DAYS.between(tuNgay, denNgay) + 1 > 60;
-        String khoa = theoThang ? "CONVERT(VARCHAR(7), hd.ngayGiaoThanhCong, 120)"
-                : "CONVERT(VARCHAR(10), hd.ngayGiaoThanhCong, 120)";
-        List<Object[]> kq = query("SELECT " + khoa + " AS nhan, SUM(hd.tongTien) AS giaTri FROM dbo.HoaDon hd WHERE" + DK_DOANH_THU
-                + " GROUP BY " + khoa + " ORDER BY 1", khoang(tuNgay, denNgay));
+    private static BigDecimal doi(BigDecimal nay, BigDecimal truoc) {
+        return truoc.signum() == 0 ? null
+                : nay.subtract(truoc).multiply(TRAM).divide(truoc, 1, RoundingMode.HALF_UP);
+    }
 
-        Map<String, BigDecimal> dayDu = new LinkedHashMap<>();
-        if (theoThang) {
-            for (YearMonth m = YearMonth.from(tuNgay); !m.isAfter(YearMonth.from(denNgay)); m = m.plusMonths(1))
-                dayDu.put(m.toString(), BigDecimal.ZERO);
+    /** Ky truoc = khoang lien ke truoc do, cung so ngay. */
+    public Map<String, Object> laySoSanhKyTruoc(LocalDate tu, LocalDate den, String kenh, Map<String, Object> hienTai) {
+        long n = ChronoUnit.DAYS.between(tu, den) + 1;
+        LocalDate tuT = tu.minusDays(n), denT = tu.minusDays(1);
+        Map<String, Object> t = layKpi(tuT, denT, kenh);
+        return row("tuNgayTruoc", tuT, "denNgayTruoc", denT,
+                "doanhThuTruoc", t.get("doanhThu"), "soDonTruoc", t.get("soDon"), "loiNhuanTruoc", t.get("loiNhuan"),
+                "doanhThuDoi", doi(bd(hienTai.get("doanhThu")), bd(t.get("doanhThu"))),
+                "soDonDoi", doi(bd(hienTai.get("soDon")), bd(t.get("soDon"))),
+                "loiNhuanDoi", doi(bd(hienTai.get("loiNhuan")), bd(t.get("loiNhuan"))));
+    }
+
+    // ------------------------------------------------------------ theo thoi gian
+    public boolean theoThang(LocalDate tu, LocalDate den) { return ChronoUnit.DAYS.between(tu, den) + 1 > 60; }
+
+    /** Moi dong: nhan, doanhThu, soDon, aov, giaVon, loiNhuan. > 60 ngay thi gom theo thang. */
+    public List<Map<String, Object>> layChuoiThoiGian(LocalDate tu, LocalDate den, String kenh) {
+        boolean th = theoThang(tu, den);
+        String khoa = th ? "CONVERT(VARCHAR(7), hd.ngayGiaoThanhCong, 120)" : "CONVERT(VARCHAR(10), hd.ngayGiaoThanhCong, 120)";
+        Map<String, Object> p = tham(tu, den, kenh);
+        String k = dkKenh(kenh);
+
+        Map<String, long[]> don = new LinkedHashMap<>();
+        Map<String, BigDecimal> dt = new HashMap<>(), ban = new HashMap<>();
+        if (th) {
+            for (YearMonth m = YearMonth.from(tu); !m.isAfter(YearMonth.from(den)); m = m.plusMonths(1)) don.put(m.toString(), new long[1]);
         } else {
-            for (LocalDate d = tuNgay; !d.isAfter(denNgay); d = d.plusDays(1)) dayDu.put(d.toString(), BigDecimal.ZERO);
+            for (LocalDate x = tu; !x.isAfter(den); x = x.plusDays(1)) don.put(x.toString(), new long[1]);
         }
-        for (Object[] r : kq) dayDu.put((String) r[0], bd(r[1]));
-        return Map.of("nhan", new ArrayList<>(dayDu.keySet()), "giaTri", new ArrayList<>(dayDu.values()));
+        for (Object[] r : query("SELECT " + khoa + " AS nhan, COUNT(*) AS soDon, SUM(hd.tongTien) AS tong FROM dbo.HoaDon hd WHERE" + DK_DT + k
+                + " GROUP BY " + khoa, p)) {
+            don.computeIfAbsent((String) r[0], x -> new long[1])[0] = lg(r[1]);
+            dt.put((String) r[0], bd(r[2]));
+        }
+        for (Object[] r : query("SELECT " + khoa + " AS nhan, SUM(ct.thanhTien) AS tong, 0 AS cot3 " + TU_CHI_TIET + DK_DT + k + " GROUP BY " + khoa, p))
+            ban.put((String) r[0], bd(r[1]));
+
+        List<Map<String, Object>> ds = new ArrayList<>();
+        for (Map.Entry<String, long[]> e : new TreeMap<>(don).entrySet()) {
+            BigDecimal doanhThu = dt.getOrDefault(e.getKey(), BigDecimal.ZERO);
+            BigDecimal von = giaVon(ban.getOrDefault(e.getKey(), BigDecimal.ZERO));
+            ds.add(row("nhan", e.getKey(), "doanhThu", doanhThu, "soDon", e.getValue()[0],
+                    "aov", chia(doanhThu, e.getValue()[0]), "giaVon", von, "loiNhuan", doanhThu.subtract(von)));
+        }
+        return ds;
     }
 
-    public List layTopSanPhamTheoThang(int nam, int thang) {
-        YearMonth ym = YearMonth.of(nam, thang);
-        Map<String, Object> p = Map.of("tu", ym.atDay(1).atStartOfDay(), "den", ym.plusMonths(1).atDay(1).atStartOfDay());
+    // ------------------------------------------------------------ san pham
+    /** Gom theo bien the (maHang), toan bo san pham trong thang, sap giam theo so luong roi doanh thu. */
+    private List<Map<String, Object>> tatCaSanPhamThang(YearMonth ym, String kenh) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("tu", ym.atDay(1).atStartOfDay());
+        p.put("den", ym.plusMonths(1).atDay(1).atStartOfDay());
+        if (kenh != null) p.put("kenh", kenh);
 
-        BigDecimal tongThang = bd(query("SELECT COALESCE(SUM(ct.thanhTien),0) AS tongThang, 0 AS dummy FROM dbo.HoaDonChiTiet ct "
-                + "JOIN dbo.HoaDon hd ON hd.maHoaDon = ct.maHoaDon WHERE" + DK_DOANH_THU, p).get(0)[0]);
+        List<Object[]> kq = query("SELECT ct.maHang AS maHang, MAX(ct.tenSanPham) AS tenSp, SUM(ct.soLuong) AS sl, SUM(ct.thanhTien) AS tong "
+                + TU_CHI_TIET + DK_DT + dkKenh(kenh)
+                + " GROUP BY ct.maHang ORDER BY SUM(ct.soLuong) DESC, SUM(ct.thanhTien) DESC", p);
+        BigDecimal tong = BigDecimal.ZERO;
+        for (Object[] r : kq) tong = tong.add(bd(r[3]));
 
-        List<Object[]> kq = query("SELECT TOP 10 ct.maHang, MAX(ct.tenSanPham) AS tenSanPham, SUM(ct.soLuong) AS soLuong, SUM(ct.thanhTien) AS doanhThu "
-                + "FROM dbo.HoaDonChiTiet ct JOIN dbo.HoaDon hd ON hd.maHoaDon = ct.maHoaDon WHERE" + DK_DOANH_THU
-                + "GROUP BY ct.maHang ORDER BY SUM(ct.soLuong) DESC, SUM(ct.thanhTien) DESC", p);
-
-        List ds = new ArrayList<>();
+        List<Map<String, Object>> ds = new ArrayList<>();
         int hang = 1;
         for (Object[] r : kq) {
-            BigDecimal dt = bd(r[3]);
-            ds.add(row("hang", hang++, "maHang", r[0], "tenSanPham", r[1],
-                    "soLuong", lg(r[2]), "doanhThu", dt, "tyTrong", tyLe(dt, tongThang)));
+            BigDecimal dt = bd(r[3]), von = giaVon(dt);
+            ds.add(row("hang", hang++, "maHang", r[0], "tenSanPham", r[1], "soLuong", lg(r[2]), "doanhThu", dt,
+                    "giaVon", von, "loiNhuan", dt.subtract(von), "tyTrong", tyLe(dt, tong)));
         }
         return ds;
     }
 
-    public List layTopKhachHang(LocalDate tuNgay, LocalDate denNgay) {
-        List ds = new ArrayList<>();
+    public List<Map<String, Object>> layTopSanPhamTheoThang(int nam, int thang, String kenhUi) {
+        List<Map<String, Object>> sp = tatCaSanPhamThang(YearMonth.of(nam, thang), chuanHoaKenh(kenhUi));
+        return new ArrayList<>(sp.subList(0, Math.min(10, sp.size())));
+    }
+
+    private static Map<String, Object> noiBat(List<Map<String, Object>> sp) {
+        Map<String, Object> cao = null, nhieu = null;
+        for (Map<String, Object> s : sp) {
+            if (cao == null || bd(s.get("doanhThu")).compareTo(bd(cao.get("doanhThu"))) > 0) cao = s;
+            if (nhieu == null || lg(s.get("soLuong")) > lg(nhieu.get("soLuong"))) nhieu = s;
+        }
+        return row("doanhThuCaoNhat", cao, "soLuongCaoNhat", nhieu);
+    }
+
+    // ------------------------------------------------------------ nhan vien (nguoi xac nhan don)
+    public List<Map<String, Object>> layHieuSuatNhanVien(LocalDate tu, LocalDate den, String kenh, BigDecimal tongDoanhThu) {
+        List<Map<String, Object>> ds = new ArrayList<>();
         int hang = 1;
-        for (Object[] r : query("SELECT TOP 10 kh.hoTen, kh.soDienThoai, COUNT(*) AS soDon, SUM(hd.tongTien) AS tongChiTieu "
-                + "FROM dbo.HoaDon hd JOIN dbo.KhachHang kh ON kh.maKhachHang = hd.maKhachHang WHERE" + DK_DOANH_THU
-                + "GROUP BY kh.maKhachHang, kh.hoTen, kh.soDienThoai ORDER BY SUM(hd.tongTien) DESC", khoang(tuNgay, denNgay)))
-            ds.add(row("hang", hang++, "hoTen", r[0], "soDienThoai", r[1], "soDon", lg(r[2]), "tongChiTieu", bd(r[3])));
+        for (Object[] r : query("SELECT nv.hoTen AS hoTen, COUNT(*) AS soDon, "
+                + "SUM(CASE WHEN hd.kenhBan = 'TAI_QUAY' THEN 1 ELSE 0 END) AS donQuay, "
+                + "SUM(CASE WHEN hd.kenhBan = 'ONLINE' THEN 1 ELSE 0 END) AS donOnline, SUM(hd.tongTien) AS tong "
+                + "FROM dbo.HoaDon hd JOIN dbo.NhanVien nv ON nv.maNhanVien = hd.maNhanVienXacNhan WHERE" + DK_DT + dkKenh(kenh)
+                + " GROUP BY nv.maNhanVien, nv.hoTen ORDER BY SUM(hd.tongTien) DESC", tham(tu, den, kenh))) {
+            BigDecimal dt = bd(r[4]);
+            ds.add(row("hang", hang++, "hoTen", r[0], "soDon", lg(r[1]), "soDonTaiQuay", lg(r[2]), "soDonOnline", lg(r[3]),
+                    "doanhThu", dt, "tbDon", chia(dt, lg(r[1])), "tyTrong", tyLe(dt, tongDoanhThu)));
+        }
         return ds;
     }
 
-    public List layTopNhanVien(LocalDate tuNgay, LocalDate denNgay) {
-        List ds = new ArrayList<>();
-        int hang = 1;
-        for (Object[] r : query("SELECT TOP 10 nv.hoTen, COUNT(*) AS soDonXuLy, SUM(hd.tongTien) AS doanhSo "
-                + "FROM dbo.HoaDon hd JOIN dbo.NhanVien nv ON nv.maNhanVien = hd.maNhanVienXacNhan WHERE" + DK_DOANH_THU
-                + "GROUP BY nv.maNhanVien, nv.hoTen ORDER BY SUM(hd.tongTien) DESC", khoang(tuNgay, denNgay)))
-            ds.add(row("hang", hang++, "hoTen", r[0], "soDonXuLy", lg(r[1]), "doanhSo", bd(r[2])));
+    // ------------------------------------------------------------ co cau doanh thu
+    public List<Map<String, Object>> layCoCauKenh(LocalDate tu, LocalDate den, String kenh, BigDecimal tong) {
+        Map<String, Object[]> m = new LinkedHashMap<>();
+        m.put("TAI_QUAY", new Object[]{0L, BigDecimal.ZERO});
+        m.put("ONLINE", new Object[]{0L, BigDecimal.ZERO});
+        for (Object[] r : query("SELECT hd.kenhBan AS kenh, COUNT(*) AS soDon, SUM(hd.tongTien) AS tong FROM dbo.HoaDon hd WHERE" + DK_DT + dkKenh(kenh)
+                + " GROUP BY hd.kenhBan", tham(tu, den, kenh)))
+            m.put((String) r[0], new Object[]{lg(r[1]), bd(r[2])});
+        List<Map<String, Object>> ds = new ArrayList<>();
+        for (Map.Entry<String, Object[]> e : m.entrySet())
+            ds.add(row("ten", nhanKenh(e.getKey()), "soDon", e.getValue()[0], "doanhThu", e.getValue()[1],
+                    "tyTrong", tyLe((BigDecimal) e.getValue()[1], tong)));
         return ds;
     }
 
-    public List layCoCauTheoLoai(LocalDate tuNgay, LocalDate denNgay) {
-        List<Object[]> kq = query("SELECT sp.loaiSanPham, SUM(ct.thanhTien) AS doanhThu FROM dbo.HoaDonChiTiet ct "
-                + "JOIN dbo.HoaDon hd ON hd.maHoaDon = ct.maHoaDon "
-                + "JOIN dbo.ChiTietSanPham c ON c.maChiTietSanPham = ct.maChiTietSanPham "
-                + "JOIN dbo.SanPham sp ON sp.maSanPham = c.maSanPham WHERE" + DK_DOANH_THU
-                + "GROUP BY sp.loaiSanPham ORDER BY SUM(ct.thanhTien) DESC", khoang(tuNgay, denNgay));
-        BigDecimal tong = kq.stream().map(r -> bd(r[1])).reduce(BigDecimal.ZERO, BigDecimal::add);
-        Map<String, String> ten = Map.of("VOT", "Vợt", "BONG", "Bóng", "PHU_KIEN", "Phụ kiện", "TUI", "Túi");
-        List ds = new ArrayList<>();
-        for (Object[] r : kq)
-            ds.add(row("loai", ten.getOrDefault((String) r[0], (String) r[0]), "doanhThu", bd(r[1]), "tyTrong", tyLe(bd(r[1]), tong)));
+    public List<Map<String, Object>> layCoCauThanhToan(LocalDate tu, LocalDate den, String kenh, BigDecimal tong) {
+        List<Map<String, Object>> ds = new ArrayList<>();
+        for (Object[] r : query("SELECT COALESCE(hd.phuongThucThanhToan, 'CHUA_GHI_NHAN') AS pttt, COUNT(*) AS soDon, SUM(hd.tongTien) AS tong "
+                + "FROM dbo.HoaDon hd WHERE" + DK_DT + dkKenh(kenh)
+                + " GROUP BY COALESCE(hd.phuongThucThanhToan, 'CHUA_GHI_NHAN') ORDER BY SUM(hd.tongTien) DESC", tham(tu, den, kenh)))
+            ds.add(row("ten", nhanThanhToan((String) r[0]), "soDon", lg(r[1]), "doanhThu", bd(r[2]), "tyTrong", tyLe(bd(r[2]), tong)));
         return ds;
     }
 
-    public List layHoaDonDoiSoat(LocalDate tuNgay, LocalDate denNgay) {
-        List ds = new ArrayList<>();
-        for (Object[] r : query("SELECT TOP 1000 hd.maHoaDon, hd.maTraCuu, hd.ngayDatHang, kh.hoTen AS khachHang, nv.hoTen AS nhanVien, hd.tongTien, hd.trangThai "
+    /** Lay tu KPI: HOAN_THANH (theo ngay giao), DA_HUY (theo ngay huy), HOAN_TRA (chua ho tro -> soDon/giaTri = null). */
+    public List<Map<String, Object>> layCoCauTrangThai(Map<String, Object> kpi) {
+        long ht = lg(kpi.get("soDon")), huy = lg(kpi.get("soDonHuy")), tong = ht + huy;
+        BigDecimal tl = BigDecimal.valueOf(tong);
+        List<Map<String, Object>> ds = new ArrayList<>();
+        ds.add(row("ma", "HOAN_THANH", "soDon", ht, "giaTri", kpi.get("doanhThu"), "tyLe", tyLe(BigDecimal.valueOf(ht), tl)));
+        ds.add(row("ma", "DA_HUY", "soDon", huy, "giaTri", kpi.get("giaTriHuy"), "tyLe", tyLe(BigDecimal.valueOf(huy), tl)));
+        ds.add(row("ma", "HOAN_TRA", "soDon", null, "giaTri", null, "tyLe", null));
+        return ds;
+    }
+
+    // ------------------------------------------------------------ hoa don doi soat
+    /**
+     * Moi hoa don co lien quan toi ky: dat trong ky, hoac giao thanh cong trong ky, hoac huy trong ky (khong gioi han).
+     * Co "ghiNhanDoanhThu" = true neu don thuoc doanh thu thuan cua ky -> tong cot do khop KPI.
+     */
+    public List<Map<String, Object>> layHoaDonDoiSoat(LocalDate tu, LocalDate den, String kenh) {
+        List<Map<String, Object>> ds = new ArrayList<>();
+        for (Object[] r : query("SELECT hd.maHoaDon AS maHoaDon, hd.maTraCuu AS maTraCuu, hd.ngayDatHang AS ngayDat, kh.hoTen AS tenKh, kh.soDienThoai AS sdt, hd.kenhBan AS kenh, nv.hoTen AS tenNv, "
+                + "hd.phuongThucThanhToan AS pttt, hd.tongTien AS tong, hd.soTienGiam AS giam, hd.trangThai AS trangThai, "
+                + "CASE WHEN" + DK_DT + "THEN 1 ELSE 0 END AS ghiNhan "
                 + "FROM dbo.HoaDon hd JOIN dbo.KhachHang kh ON kh.maKhachHang = hd.maKhachHang "
                 + "LEFT JOIN dbo.NhanVien nv ON nv.maNhanVien = hd.maNhanVienXacNhan "
-                + "WHERE hd.trangThai <> 'GIO_HANG' AND hd.ngayDatHang >= :tu AND hd.ngayDatHang < :den "
-                + "ORDER BY hd.ngayDatHang DESC", khoang(tuNgay, denNgay)))
-            ds.add(row("maHoaDon", r[0], "maTraCuu", r[1], "ngayDatHang", ngayGio(r[2]), "khachHang", r[3],
-                    "nhanVien", r[4], "tongTien", bd(r[5]), "trangThai", r[6]));
+                + "WHERE hd.trangThai <> 'GIO_HANG' AND ("
+                + "(hd.ngayDatHang >= :tu AND hd.ngayDatHang < :den) "
+                + "OR (hd.ngayGiaoThanhCong >= :tu AND hd.ngayGiaoThanhCong < :den) "
+                + "OR (hd.ngayHuy >= :tu AND hd.ngayHuy < :den))" + dkKenh(kenh)
+                + " ORDER BY hd.ngayDatHang DESC", tham(tu, den, kenh))) {
+            LocalDateTime ngay = thoiGian(r[2]);
+            ds.add(row("maHoaDon", r[0], "maTraCuu", r[1], "ngayDatHangDt", ngay,
+                    "ngayDatHang", ngay == null ? "" : ngay.format(DMY_HM),
+                    "khachHang", r[3], "soDienThoai", r[4], "kenhBan", nhanKenh((String) r[5]), "nhanVien", r[6],
+                    "phuongThuc", r[7] == null ? "—" : nhanThanhToan((String) r[7]),
+                    "tongTien", bd(r[8]), "soTienGiam", bd(r[9]), "trangThai", r[10], "ghiNhanDoanhThu", lg(r[11]) == 1));
+        }
         return ds;
     }
 }
