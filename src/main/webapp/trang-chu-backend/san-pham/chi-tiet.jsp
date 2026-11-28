@@ -83,8 +83,10 @@
         <div class="form-stack">
             <div class="form-3col">
                 <div class="fld">
-                    <label for="b-maHang">Mã hàng (SKU) <span class="req">*</span></label>
-                    <input id="b-maHang" type="text" name="maHang" maxlength="50" required style="text-transform:uppercase" value="<c:out value='${bienTheDangSua.maHang}'/>" placeholder="VD: SEL-VAN-BK-230G">
+                    <label for="b-maHang">Mã hàng (SKU) <small>(tự sinh)</small></label>
+                    <%-- note code nhu nay nhe ban: o nay chi de XEM TRUOC, khong co name nen khong gui len server; ma that do ChiTietSanPhamService sinh --%>
+                    <input id="b-maHang" type="text" readonly tabindex="-1" style="font-family:monospace;font-weight:700" value="<c:out value='${bienTheDangSua.maHang}'/>" placeholder="Chọn màu / khối lượng / chu vi để xem mã">
+                    <p class="hint" id="b-maHang-hint">Mã = Mã sản phẩm - Màu - Khối lượng - Chu vi.</p>
                 </div>
                 <div class="fld">
                     <label for="b-gia">Giá gốc (đ) <span class="req">*</span></label>
@@ -100,14 +102,14 @@
                     <label for="b-mau">Màu sắc</label>
                     <select id="b-mau" name="maMauSac">
                         <option value="">-- Không có --</option>
-                        <c:forEach var="m" items="${danhSachMauSac}"><option value="${m.ma}" ${bienTheDangSua.mauSac.maMauSac == m.ma ? 'selected' : ''}>${m.giaTri}</option></c:forEach>
+                        <c:forEach var="m" items="${danhSachMauSac}"><option value="${m.ma}" data-ma="<c:out value='${m.maVietTat}'/>" ${bienTheDangSua.mauSac.maMauSac == m.ma ? 'selected' : ''}>${m.giaTri}</option></c:forEach>
                     </select>
                 </div>
                 <div class="fld">
                     <label for="b-kl">Khối lượng</label>
                     <select id="b-kl" name="maKhoiLuong">
                         <option value="">-- Không có --</option>
-                        <c:forEach var="k" items="${danhSachKhoiLuong}"><option value="${k.ma}" ${bienTheDangSua.khoiLuong.maKhoiLuong == k.ma ? 'selected' : ''}>${k.giaTri} g</option></c:forEach>
+                        <c:forEach var="k" items="${danhSachKhoiLuong}"><option value="${k.ma}" data-gram="${k.giaTriTho}" ${bienTheDangSua.khoiLuong.maKhoiLuong == k.ma ? 'selected' : ''}>${k.giaTri} g</option></c:forEach>
                     </select>
                 </div>
                 <div class="fld">
@@ -121,7 +123,7 @@
                     <label for="b-cv">Chu vi tay cầm</label>
                     <select id="b-cv" name="maChuViTayCam">
                         <option value="">-- Không có --</option>
-                        <c:forEach var="v" items="${danhSachChuVi}"><option value="${v.ma}" ${bienTheDangSua.chuViTayCam.maChuViTayCam == v.ma ? 'selected' : ''}>${v.giaTri} inch</option></c:forEach>
+                        <c:forEach var="v" items="${danhSachChuVi}"><option value="${v.ma}" data-cv="${v.giaTriTho}" ${bienTheDangSua.chuViTayCam.maChuViTayCam == v.ma ? 'selected' : ''}>${v.giaTri} inch</option></c:forEach>
                     </select>
                 </div>
             </div>
@@ -138,6 +140,32 @@
                 </div>
             </div>
         </div>
+        <script>
+        (function () {
+            var maSp = '<c:out value="${sanPham.maVietTat}"/>';
+            var maCu = '<c:out value="${bienTheDangSua.maHang}"/>';
+            var mau = document.getElementById('b-mau'), kl = document.getElementById('b-kl'), cv = document.getElementById('b-cv');
+            var o = document.getElementById('b-maHang'), g = document.getElementById('b-maHang-hint');
+            function khoa() { return [mau.value, kl.value, cv.value].join('|'); }
+            var khoaGoc = khoa();
+            function opt(s) { return s.options[s.selectedIndex]; }
+            function capNhat() {
+                if (!maSp) { o.value = ''; g.textContent = 'Sản phẩm chưa có mã sản phẩm. Hãy vào "Sửa sản phẩm" nhập mã trước khi thêm biến thể.'; return; }
+                if (maCu && khoa() === khoaGoc) { o.value = maCu; g.textContent = 'Giữ nguyên mã hàng hiện tại. Đổi màu / khối lượng / chu vi thì mã sẽ được tạo lại.'; return; }
+                var p = [maSp], canhBao = '';
+                if (mau.value) {
+                    var m = opt(mau).getAttribute('data-ma');
+                    if (m) p.push(m); else canhBao = 'Màu này chưa có mã viết tắt, hãy nhập ở Thuộc tính sản phẩm > Màu sắc.';
+                }
+                if (kl.value) p.push(opt(kl).getAttribute('data-gram') + 'G');
+                if (cv.value) p.push(parseFloat(opt(cv).getAttribute('data-cv')).toFixed(3).replace('.', ''));
+                o.value = canhBao ? '' : p.join('-');
+                g.textContent = canhBao || 'Mã hàng sẽ được tạo: ' + o.value;
+            }
+            mau.addEventListener('change', capNhat); kl.addEventListener('change', capNhat); cv.addEventListener('change', capNhat);
+            capNhat();
+        })();
+        </script>
         <div class="form-foot">
             <button class="btn lime" type="submit">${empty bienTheDangSua ? 'Thêm biến thể' : 'Lưu biến thể'}</button>
             <c:if test="${not empty bienTheDangSua}"><a class="btn line" href="${ctx}/wp-admin/san-pham/chi-tiet?maSanPham=${sanPham.maSanPham}">Hủy sửa</a></c:if>

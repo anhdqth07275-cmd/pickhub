@@ -11,6 +11,7 @@ import repository.DanhMucRepository;
 import repository.SanPhamRepository;
 import repository.ThuongHieuRepository;
 import util.GiaoDich;
+import util.MaHangUtil;
 import util.SlugUtil;
 
 import java.math.BigDecimal;
@@ -91,7 +92,7 @@ public class SanPhamService {
      * Them moi (id = null) hoac sua (id != null). Sai nghiep vu thi nem NghiepVuException kem thong bao tieng Viet.
      * maNguoiTao = nhan vien dang dang nhap (chi ghi khi them moi).
      */
-    public SanPham luu(Long id, String ten, Long maDanhMuc, Long maThuongHieu, String loai, String moTaNgan, String moTa,
+    public SanPham luu(Long id, String ten, String maVietTat, Long maDanhMuc, Long maThuongHieu, String loai, String moTaNgan, String moTa,
                        boolean dangHienThi, Long maNguoiTao) {
         ten = ten == null ? "" : ten.trim();
         moTaNgan = moTaNgan == null ? "" : moTaNgan.trim();
@@ -102,6 +103,9 @@ public class SanPhamService {
         if (ten.isEmpty()) throw new NghiepVuException("Tên sản phẩm không được để trống");
         if (ten.length() > 200) throw new NghiepVuException("Tên sản phẩm tối đa 200 ký tự");
         if (moTaNgan.length() > 500) throw new NghiepVuException("Mô tả ngắn tối đa 500 ký tự");
+        // note code nhu nay nhe ban: ma san pham cha (VD JOL-PER) la goc de he thong tu sinh ma hang cua cac bien the
+        maVietTat = MaHangUtil.kiemTraMaSanPham(maVietTat);
+        if (repo.daTonTai("maVietTat", maVietTat, id)) throw new NghiepVuException("Mã sản phẩm \"" + maVietTat + "\" đã được sản phẩm khác dùng");
         // note code nhu nay nhe ban: 4 loai theo CHECK cua DB: VOT, BONG, PHU_KIEN, TUI
         if (!"VOT".equals(loai) && !"BONG".equals(loai) && !"PHU_KIEN".equals(loai) && !"TUI".equals(loai)) {
             throw new NghiepVuException("Loại sản phẩm phải là Vợt, Bóng, Phụ kiện hoặc Túi");
@@ -131,6 +135,8 @@ public class SanPhamService {
         }
         sp.setTenSanPham(ten);
         sp.setDuongDan(slug);
+        // note code nhu nay nhe ban: doi ma san pham KHONG tu doi ma hang cua cac bien the da co (ma hang da nam trong kho, hoa don, khuyen mai)
+        sp.setMaVietTat(maVietTat);
         sp.setDanhMuc(dm);
         sp.setThuongHieu(th);
         sp.setLoaiSanPham(loai);

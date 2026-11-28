@@ -49,7 +49,7 @@ public class SanPhamChiTietServlet extends BaseServlet {
         String quayLai = "/wp-admin/san-pham/chi-tiet?maSanPham=" + maSanPham;
         try {
             if (hanhDong.equals("luuBienThe")) {
-                service.luu(docLong(req, "id"), maSanPham, docChuoi(req, "maHang"), docLong(req, "maMauSac"), docLong(req, "maKhoiLuong"),
+                service.luu(docLong(req, "id"), maSanPham, docLong(req, "maMauSac"), docLong(req, "maKhoiLuong"),
                         docLong(req, "maChatLieu"), docLong(req, "maChuViTayCam"), docChuoi(req, "doDayMm"), docChuoi(req, "giaGoc"),
                         docChuoi(req, "soLuongTon"), docChuoi(req, "nguongCanhBaoTonKho"));
                 chuyenHuong(req, resp, quayLai, "Lưu biến thể thành công");

@@ -10,7 +10,6 @@
 -----Quy trình
 1. Lấy code về
 -- Vào Terminal trên InteliJ
-- git pull origin main
 2. Commit
 - git status
 - git add .
