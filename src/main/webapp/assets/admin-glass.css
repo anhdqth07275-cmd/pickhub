@@ -292,3 +292,69 @@ input:focus, select:focus, textarea:focus, .fld input:focus, .fld select:focus, 
 .tbl td .badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 12px 4px 10px; line-height: 1.3; }
 .tbl td .badge::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
 .tbl th:nth-child(7), .tbl td:nth-child(7) { min-width: 128px; }
+
+/* =====================================================================
+   MAN HINH "THONG TIN NHAN VIEN" (nhan-vien-form.jsp) - chi selector .nv-*
+   note code nhu nay nhe ban: moi selector bat dau bang .nv- nen CHI anh huong man hinh sua nhan vien.
+   ===================================================================== */
+.nv-card { max-width: 760px; padding: 26px 28px 28px; }
+.nv-card + .nv-card { margin-top: 20px; }
+
+/* ---------- Tieu de ---------- */
+.nv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--ph-line); }
+.nv-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.015em; color: var(--ph-ink); }
+.nv-sub { margin: 6px 0 0; font-size: 14px; color: var(--ph-muted); }
+.nv-card-pass > .nv-sub { margin-bottom: 20px; }
+.nv-back { flex: none; }
+
+/* ---------- Luoi o nhap: 2 cot, o dai chiem ca hang ---------- */
+.nv-form { display: block; }
+.nv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+.nv-full { grid-column: 1 / -1; }
+.nv-field { display: flex; flex-direction: column; gap: 7px; margin: 0; min-width: 0; }
+.nv-label { font-size: 13.5px; font-weight: 700; color: var(--ph-ink-2); letter-spacing: .005em; }
+
+/* ---------- O nhap: dong nhat chieu cao, bo goc, vien, focus (du cac type text / email / tel / date / password / select) ---------- */
+.nv-form input, .nv-form select {
+    width: 100%; height: 46px; box-sizing: border-box; padding: 0 14px;
+    font: inherit; font-size: 15px; font-weight: 500; line-height: 1.2;
+    color: var(--ph-ink); background-color: var(--ph-field-bg);
+    border: 1px solid var(--ph-field-border); border-radius: 12px; outline: none;
+    transition: border-color .2s, box-shadow .2s, background-color .2s; }
+.nv-form input:hover, .nv-form select:hover { border-color: var(--ph-accent-fill); }
+.nv-form input:focus, .nv-form select:focus { border-color: var(--ph-accent-fill); box-shadow: 0 0 0 4px var(--ph-ring); }
+.nv-form input[type=date] { cursor: pointer; }
+.nv-form input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .75; border-radius: 6px; padding: 2px; transition: opacity .2s, background-color .2s; }
+.nv-form input[type=date]::-webkit-calendar-picker-indicator:hover { opacity: 1; background: var(--ph-accent-soft); }
+.nv-form select { cursor: pointer; padding-right: 38px; -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393b5a3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; }
+
+/* o chi doc (quyen hien tai) */
+.nv-form input[readonly] { cursor: not-allowed; color: var(--ph-muted); background-color: var(--ph-gray-bg); border-style: dashed; box-shadow: none; }
+.nv-form input[readonly]:hover { border-color: var(--ph-field-border); }
+
+/* bao loi HTML5 sau khi nguoi dung da go: vien do nhe */
+.nv-form input:not(:placeholder-shown):invalid { border-color: var(--ph-bad); }
+.nv-form input:not(:placeholder-shown):invalid:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ph-bad) 28%, transparent); }
+
+/* ---------- Nut ---------- */
+.nv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--ph-line); }
+.nv-actions .btn { min-width: 128px; text-align: center; padding: 11px 20px; }
+.nv-card-pass .nv-actions { margin-top: 22px; }
+.nv-card-pass .btn.danger { min-width: 168px; border: 1px solid color-mix(in srgb, var(--ph-bad) 35%, transparent); }
+
+/* the "Dat lai mat khau": vach nhan mau canh bao o canh tren */
+.nv-card-pass::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; height: 3px; border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, var(--ph-bad), transparent); opacity: .55; }
+
+/* ---------- Man hinh nho ---------- */
+@media (max-width: 640px) {
+    .nv-card { padding: 20px 18px 22px; }
+    .nv-head { flex-direction: column; align-items: stretch; }
+    .nv-back { align-self: flex-start; }
+    .nv-grid { grid-template-columns: 1fr; }
+    .nv-actions .btn { flex: 1 1 100%; }
+    .nv-card-pass::before { left: 18px; right: 18px; }
+}

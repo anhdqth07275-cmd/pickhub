@@ -154,17 +154,21 @@ public class NhanVienServlet extends BaseServlet {
         }
 
         if ("QUAN_TRI".equals(toi.getVaiTro())) {
-            String role = docChuoi(req, "vaiTro");
-            kiemTraVaiTro(role);
-            nv.setVaiTro(role);
+            // Tai khoan QUAN_TRI khac: giu nguyen vai tro (form khong cho doi), khong the ha quyen o day.
+            if (!"QUAN_TRI".equals(nv.getVaiTro())) {
+                String role = docChuoi(req, "vaiTro");
+                kiemTraVaiTro(role);
+                nv.setVaiTro(role);
+            }
         } else if (!"NHAN_VIEN".equals(nv.getVaiTro())) {
             throw new NghiepVuException("Quản lý chỉ được chỉnh sửa thông tin nhân viên");
         }
     }
 
+    /** Chi cho gan NHAN_VIEN hoac QUAN_LY; khong cap them quyen QUAN_TRI qua man hinh nay. */
     private void kiemTraVaiTro(String role) {
-        if (!"NHAN_VIEN".equals(role) && !"QUAN_LY".equals(role) && !"QUAN_TRI".equals(role)) {
-            throw new NghiepVuException("Vai trò không hợp lệ");
+        if (!"NHAN_VIEN".equals(role) && !"QUAN_LY".equals(role)) {
+            throw new NghiepVuException("Vai trò không hợp lệ (không thể cấp quyền quản trị viên tại đây)");
         }
     }
 
