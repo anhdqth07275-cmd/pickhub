@@ -29,6 +29,9 @@ public class SanPham extends BaseEntity {
 
     private String duongDan;
 
+    /** Ma san pham cha dung de sinh ma hang bien the, VD JOL-PER (unique, co the NULL voi du lieu cu chua cap nhat). */
+    private String maVietTat;
+
     private String loaiSanPham;
 
     private String moTaNgan;

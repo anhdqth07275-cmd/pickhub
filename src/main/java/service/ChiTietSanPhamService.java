@@ -6,6 +6,7 @@ import exception.NghiepVuException;
 import repository.*;
 import util.DocSoUtil;
 import util.GiaoDich;
+import util.MaHangUtil;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -39,18 +40,16 @@ public class ChiTietSanPhamService {
      * Them moi (id = null) hoac sua (id != null). Sai nghiep vu thi nem NghiepVuException kem thong bao tieng Viet.
      * Cac gia tri so (doDayMm, giaGoc, soLuongTon, nguong) nhan dang chuoi de bao loi dung ten truong khi nhap sai.
      */
-    public ChiTietSanPham luu(Long id, Long maSanPham, String maHang, Long maMau, Long maKhoiLuong, Long maChatLieu,
+    public ChiTietSanPham luu(Long id, Long maSanPham, Long maMau, Long maKhoiLuong, Long maChatLieu,
                               Long maChuVi, String doDayMm, String giaGoc, String soLuongTon, String nguong) {
         // ---- 1. san pham cha ----
         SanPham sp = sanPhamRepo.timTheoId(maSanPham);
         if (sp == null) throw new NghiepVuException("Không tìm thấy sản phẩm");
 
-        // ---- 2. ma hang (SKU): chu in hoa, so, gach ngang / gach duoi, khong trung ----
-        maHang = maHang == null ? "" : maHang.trim().toUpperCase();
-        if (maHang.isEmpty()) throw new NghiepVuException("Mã hàng (SKU) không được để trống");
-        if (maHang.length() > 50) throw new NghiepVuException("Mã hàng tối đa 50 ký tự");
-        if (!maHang.matches("[A-Z0-9_\\-]+")) throw new NghiepVuException("Mã hàng chỉ gồm chữ không dấu, số, dấu - và _");
-        if (repo.trungMaHang(maHang, id)) throw new NghiepVuException("Mã hàng \"" + maHang + "\" đã tồn tại");
+        // ---- 2. ma hang (SKU) khong con go tay: he thong tu sinh o buoc 5 theo quy uoc [Ma SP]-[Mau]-[KL]G-[Chu vi] ----
+        if (sp.getMaVietTat() == null || sp.getMaVietTat().trim().isEmpty()) {
+            throw new NghiepVuException("Sản phẩm chưa có mã sản phẩm. Vào \"Sửa sản phẩm\" nhập mã (VD: JOL-PER) rồi thêm biến thể");
+        }
 
         // ---- 3. thuoc tinh (neu chon) phai ton tai va dang HOAT_DONG ----
         MauSac mau = maMau == null ? null : mauSacRepo.timTheoId(maMau);
@@ -98,6 +97,26 @@ public class ChiTietSanPhamService {
             ct.setSanPham(sp);
             ct.setTrangThai("DANG_BAN");
         }
+        // note code nhu nay nhe ban: SUA bien the ma khong doi mau / khoi luong / chu vi thi GIU NGUYEN ma hang cu
+        // (ma da nam trong kho, hoa don, khuyen mai). Chi tao lai ma khi them moi hoac doi 1 trong 3 thuoc tinh do.
+        // Chat lieu khong nam trong ma hang nen doi chat lieu khong lam doi ma.
+        String maHang;
+        boolean giuMaCu = id != null && ct.getMaHang() != null && !ct.getMaHang().isEmpty()
+                && java.util.Objects.equals(idMau(ct.getMauSac()), maMau)
+                && java.util.Objects.equals(ct.getKhoiLuong() == null ? null : ct.getKhoiLuong().getMaKhoiLuong(), maKhoiLuong)
+                && java.util.Objects.equals(ct.getChuViTayCam() == null ? null : ct.getChuViTayCam().getMaChuViTayCam(), maChuVi);
+        if (giuMaCu) {
+            maHang = ct.getMaHang();
+        } else {
+            if (mau != null && (mau.getMaVietTat() == null || mau.getMaVietTat().trim().isEmpty())) {
+                throw new NghiepVuException("Màu \"" + mau.getTenMauSac() + "\" chưa có mã viết tắt. Vào Thuộc tính sản phẩm > Màu sắc để nhập (VD: Đen = BK)");
+            }
+            maHang = MaHangUtil.sinhMaHang(sp.getMaVietTat(), mau == null ? null : mau.getMaVietTat(),
+                    kl == null ? null : kl.getKhoiLuongGram(), cv == null ? null : cv.getChuViInch());
+        }
+        if (repo.trungMaHang(maHang, id)) {
+            throw new NghiepVuException("Mã hàng \"" + maHang + "\" đã tồn tại (biến thể khác chỉ khác chất liệu sẽ trùng mã vì chất liệu không nằm trong mã hàng)");
+        }
         ct.setMaHang(maHang);
         ct.setMauSac(mau);
         ct.setKhoiLuong(kl);
@@ -111,6 +130,10 @@ public class ChiTietSanPhamService {
 
         if (id == null) repo.luu(ct); else repo.capNhat(ct);
         return ct;
+    }
+
+    private static Long idMau(MauSac m) {
+        return m == null ? null : m.getMaMauSac();
     }
 
     // ---------------- NGUNG BAN / BAN LAI / XOA ----------------

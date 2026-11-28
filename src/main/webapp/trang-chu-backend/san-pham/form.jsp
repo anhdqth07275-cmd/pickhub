@@ -6,6 +6,7 @@
 
 <%-- note code nhu nay nhe ban: moi o lay gia tri 1 trong 2 nguon: param (khi vua luu loi) hoac sanPham (khi mo form sua) --%>
 <c:set var="vTen" value="${giuDuLieu ? param.tenSanPham : sanPham.tenSanPham}"/>
+<c:set var="vMa" value="${giuDuLieu ? param.maVietTat : sanPham.maVietTat}"/>
 <c:set var="vLoai" value="${giuDuLieu ? param.loaiSanPham : sanPham.loaiSanPham}"/>
 <c:set var="vDanhMuc" value="${giuDuLieu ? param.maDanhMuc : sanPham.danhMuc.maDanhMuc}"/>
 <c:set var="vThuongHieu" value="${giuDuLieu ? param.maThuongHieu : sanPham.thuongHieu.maThuongHieu}"/>
@@ -34,6 +35,11 @@
                         <label for="tenSanPham">Tên sản phẩm <span class="req">*</span></label>
                         <input id="tenSanPham" type="text" name="tenSanPham" maxlength="200" required value="<c:out value='${vTen}'/>" placeholder="VD: Vợt Selkirk Vanguard Power Air">
                         <p class="hint">Tối đa 200 ký tự. Đường dẫn (slug) được tự tạo từ tên và không được trùng với sản phẩm khác.</p>
+                    </div>
+                    <div class="fld">
+                        <label for="maVietTat">Mã sản phẩm <span class="req">*</span></label>
+                        <input id="maVietTat" type="text" name="maVietTat" maxlength="30" required style="text-transform:uppercase" value="<c:out value='${vMa}'/>" placeholder="VD: JOL-PER">
+                        <p class="hint">Chữ không dấu, số, dấu gạch ngang; không được trùng. Mã hàng của các biến thể được tự sinh từ mã này, vd <b>JOL-PER</b>-BK-240G-4375. Đổi mã sau này <b>không</b> làm đổi mã hàng của biến thể đã có.</p>
                     </div>
                     <div class="form-2col">
                         <div class="fld">

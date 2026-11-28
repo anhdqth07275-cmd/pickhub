@@ -147,7 +147,7 @@
                         <img class="thumb" src="${anhSrc}" alt="" onerror="this.onerror=null;this.src='${ctx}/assets/no-image.png'">
                         <div>
                             <a class="ten" href="${ctx}/wp-admin/san-pham/chi-tiet?maSanPham=${d.sanPham.maSanPham}"><c:out value="${d.sanPham.tenSanPham}"/></a>
-                            <div class="slug">${ph:nhan(d.sanPham.loaiSanPham)} · #${d.sanPham.maSanPham}</div>
+                            <div class="slug">${ph:nhan(d.sanPham.loaiSanPham)} · <c:choose><c:when test="${not empty d.sanPham.maVietTat}"><b><c:out value="${d.sanPham.maVietTat}"/></b></c:when><c:otherwise>#${d.sanPham.maSanPham}</c:otherwise></c:choose></div>
                         </div>
                     </div>
                 </td>

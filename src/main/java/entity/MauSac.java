@@ -19,5 +19,8 @@ public class MauSac extends BaseEntity {
 
     private String tenMauSac;
 
+    /** Ma viet tat cua mau dung trong ma hang, VD BK = Den (unique, co the NULL voi mau cu chua cap nhat). */
+    private String maVietTat;
+
     private String trangThai;
 }

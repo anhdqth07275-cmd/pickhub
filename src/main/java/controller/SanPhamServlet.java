@@ -76,7 +76,7 @@ public class SanPhamServlet extends BaseServlet {
         String hanhDong = docChuoi(req, "hanhDong");
         try {
             if (hanhDong.equals("luu")) {
-                service.luu(docLong(req, "id"), docChuoi(req, "tenSanPham"), docLong(req, "maDanhMuc"), docLong(req, "maThuongHieu"),
+                service.luu(docLong(req, "id"), docChuoi(req, "tenSanPham"), docChuoi(req, "maVietTat"), docLong(req, "maDanhMuc"), docLong(req, "maThuongHieu"),
                         docChuoi(req, "loaiSanPham"), docChuoi(req, "moTaNgan"), docChuoi(req, "moTa"),
                         "1".equals(req.getParameter("dangHienThi")), taiKhoan(req).getId());
                 chuyenHuong(req, resp, "/wp-admin/san-pham", "Lưu sản phẩm thành công");
