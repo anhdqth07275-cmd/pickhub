@@ -28,6 +28,7 @@ public class InHoaDonServlet extends HttpServlet {
         }
         yeuCau.setAttribute("hoaDon", hoaDon);
         yeuCau.setAttribute("dongHoaDon", hoaDonService.layDongHoaDon(hoaDon.getMaHoaDon()));
+        yeuCau.setAttribute("dsThanhToan", hoaDonService.layThanhToanHoaDon(hoaDon.getMaHoaDon()));   // cac khoan tra chia doi de in
         yeuCau.setAttribute("thoiGian", DinhDangUtil.ngayGioGiay(hoaDon.getNgayDatHang()));
         yeuCau.setAttribute("phuongThuc", HoaDonServiceImpl.nhanPhuongThuc(hoaDon.getPhuongThucThanhToan()));
         yeuCau.setAttribute("tuDong", "1".equals(ServletUtil.docChuoi(yeuCau, "tuDong")));

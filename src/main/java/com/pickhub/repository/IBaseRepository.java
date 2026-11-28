@@ -18,6 +18,7 @@ import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 
 import java.util.List;
 
@@ -171,4 +172,12 @@ public interface IBaseRepository {
     SuDungPhieuGiamGia capNhatSuDungPhieuGiamGia(SuDungPhieuGiamGia suDungPhieuGiamGia);
     void xoaSuDungPhieuGiamGia(Long id);
     long demSuDungPhieuGiamGia();
+
+    // ---------- ChiTietThanhToanHoaDon ----------
+    List<ChiTietThanhToanHoaDon> layTatCaChiTietThanhToanHoaDon();
+    ChiTietThanhToanHoaDon timChiTietThanhToanHoaDonTheoId(Long id);
+    ChiTietThanhToanHoaDon themChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon);
+    ChiTietThanhToanHoaDon capNhatChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon);
+    void xoaChiTietThanhToanHoaDon(Long id);
+    long demChiTietThanhToanHoaDon();
 }

@@ -128,16 +128,7 @@
             </div>
 
             <div class="thanh-toan">
-                <div class="pt-chon">
-                    <button type="button" data-pt="TIEN_MAT">Tiền mặt</button>
-                    <button type="button" data-pt="CHUYEN_KHOAN">Chuyển khoản</button>
-                    <button type="button" data-pt="THE">Quẹt thẻ</button>
-                </div>
-                <div class="tien-dua" id="khu-tien-mat">
-                    <div class="hang"><label for="o-dua">Khách đưa</label><input id="o-dua" type="text" inputmode="numeric" placeholder="0"></div>
-                    <div class="nhanh-tien" id="nhanh-tien"></div>
-                    <div class="dong-tien"><span>Tiền thừa trả khách</span><span id="t-thua" class="tien-thua">—</span></div>
-                </div>
+                <%-- note code nhu nay nhe ban: hinh thuc thanh toan (tien mat / chuyen khoan / the, ke ca CHIA DOI) nam trong popup "Thanh toan" (F8) --%>
                 <details class="them-tt">
                     <summary>Thông tin khách &amp; ghi chú (không bắt buộc)</summary>
                     <div class="luoi-tt">
@@ -146,16 +137,62 @@
                         <input id="o-ghichu" class="rong2" type="text" placeholder="Ghi chú hóa đơn" maxlength="500">
                     </div>
                 </details>
-                <button class="btn lime btn-tra" id="btn-tra" type="button">THANH TOÁN (F9)</button>
+                <button class="btn lime btn-tra" id="btn-tra" type="button">THANH TOÁN (F8)</button>
                 <div style="display:flex;gap:8px;margin-top:8px">
                     <button class="btn line sm" id="btn-xoa-hd" type="button" style="flex:1">Xóa hóa đơn</button>
                 </div>
-                <div class="phim-tat">F2 tìm kiếm · F4 hóa đơn mới · F9 thanh toán</div>
+                <div class="phim-tat">Alt+N hóa đơn mới · F2 tìm kiếm · F8 thanh toán / hoàn tất</div>
             </div>
         </aside>
     </div>
 </div>
 
+<%-- ================= POPUP THANH TOAN HOP NHAT (CHIA DOI) =================
+     note code nhu nay nhe ban: khach co the tra bang NHIEU hinh thuc tren cung 1 hoa don (vd 500k tien mat + phan con lai chuyen khoan / the).
+     Khung nay chi la HTML rong, pos.js (ham moThanhToan / veThanhToan) do so lieu va tinh "Con thieu / Tien thua".
+     F8 khi popup dang mo = Hoan tat don hang; Esc = dong popup. --%>
+<div class="lop-phu" id="lop-tt">
+    <div class="hop-tt">
+        <div class="vc-dau">
+            <h2>💳 Thanh toán · <span id="tt-ten-hd"></span></h2>
+            <button type="button" class="vc-dong" id="tt-dong" title="Đóng (Esc)">✕</button>
+        </div>
+        <div class="tt-tong"><span>KHÁCH CẦN TRẢ</span><b id="tt-tong">0 đ</b></div>
+
+        <div class="tt-luoi">
+            <div class="tt-dong" data-k="mat">
+                <label for="tt-mat">💵 Tiền mặt <small>(khách đưa)</small></label>
+                <input id="tt-mat" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+                <button type="button" class="btn line sm" data-dien="mat" title="Điền phần còn thiếu bằng tiền mặt">Điền đủ</button>
+            </div>
+            <div class="nhanh-tien" id="tt-nhanh"></div>
+            <div class="tt-dong" data-k="ck">
+                <label for="tt-ck">🏦 Chuyển khoản</label>
+                <input id="tt-ck" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+                <button type="button" class="btn line sm" data-dien="ck" title="Điền phần còn thiếu bằng chuyển khoản">Điền đủ</button>
+                <input id="tt-ck-ma" class="tt-ma" type="text" placeholder="Mã giao dịch (không bắt buộc)" maxlength="50" autocomplete="off">
+            </div>
+            <div class="tt-dong" data-k="the">
+                <label for="tt-the">💳 Quẹt thẻ</label>
+                <input id="tt-the" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+                <button type="button" class="btn line sm" data-dien="the" title="Điền phần còn thiếu bằng quẹt thẻ">Điền đủ</button>
+                <input id="tt-the-ma" class="tt-ma" type="text" placeholder="4 số cuối thẻ (không bắt buộc)" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="tt-tom-tat">
+            <div class="dong-tien"><span>Khách đã đưa</span><span id="tt-da-nhan">0 đ</span></div>
+            <div class="dong-tien"><span id="tt-nhan-ket-qua">Còn thiếu</span><span id="tt-ket-qua" class="tien-thua">—</span></div>
+        </div>
+        <div class="tt-loi" id="tt-loi"></div>
+
+        <div class="tt-nut">
+            <button type="button" class="btn line" id="tt-huy">Quay lại (Esc)</button>
+            <button type="button" class="btn lime" id="tt-hoan-tat">HOÀN TẤT (F8)</button>
+        </div>
+        <div class="phim-tat">Chuyển khoản / thẻ phải đúng số tiền · chỉ tiền mặt mới có tiền thừa</div>
+    </div>
+</div>
 <%-- Hop thoai thanh toan thanh cong --%>
 <div class="lop-phu" id="lop-tc">
     <div class="hop">
@@ -163,6 +200,7 @@
         <h2>Thanh toán thành công</h2>
         <div class="so muted">Mã hóa đơn: <b id="tc-ma"></b></div>
         <div class="so">Tổng tiền: <b id="tc-tong"></b></div>
+        <div class="so muted" id="tc-pt"></div>
         <div class="so" id="tc-thua-dong">Tiền thừa trả khách: <b id="tc-thua" style="color:#dc2626"></b></div>
         <div class="nut">
             <button class="btn lime" id="tc-in" type="button">🖨 In hóa đơn</button>

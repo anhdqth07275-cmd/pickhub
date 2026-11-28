@@ -10,6 +10,7 @@ Các chức năng khác (khách hàng, bán online, quản trị) đã tạm đ�
 2. **Tạo database** (SSMS, chạy lần lượt):
    1. `sql/01_PickHub_SQLServer.sql` – file SQL của nhóm (18 bảng + dữ liệu mẫu).
    2. `sql/02_Migration_POS.sql` – bổ sung 4 cột cho `HoaDon` và tài khoản "Khách lẻ" (có giải thích ở đầu file; chạy lại nhiều lần vẫn an toàn).
+   3. `sql/03_Migration_ThanhToanChiaDoi.sql` – thêm bảng `ChiTietThanhToanHoaDon` cho **thanh toán chia đôi** (chạy SAU file 02, chạy lại nhiều lần vẫn an toàn).
 3. **Cấu hình kết nối**: mở `src/main/resources/pickhub.properties`, sửa `db.password` thành mật khẩu SQL Server của bạn.
    Có thể chạy thử `HibernateUtil.main()` (chuột phải → Run), in ra `SessionFactory` là kết nối thành công.
 4. **Mở project**: IntelliJ → *File ▸ Open* → chọn thư mục `PickHubPOS` (file `pom.xml`) → chờ Maven tải thư viện.
@@ -32,18 +33,30 @@ Nhân viên thường chỉ xem hóa đơn của mình; QUAN_TRI / QUAN_LY xem �
 ## 3. Cách bán hàng tại quầy
 - **Thêm hàng**: bấm vào mặt hàng, hoặc quét / gõ **mã hàng** (SKU) ở ô tìm kiếm rồi **Enter** (mặt hàng được thêm thẳng). Gõ tên / thương hiệu thì danh sách tự lọc.
 - **Bộ lọc** (nút ⚙ Bộ lọc): danh mục (gồm danh mục con), thương hiệu, loại, màu, khối lượng, chất liệu, chu vi tay cầm, khoảng giá, tình trạng tồn (còn / sắp hết / hết / tất cả), đang khuyến mãi, sắp xếp (tên, giá, mới nhất, tồn ít / nhiều). Các điều kiện kết hợp với nhau; từ khóa nhiều từ thì mỗi từ phải khớp tên, mã hàng hoặc thương hiệu.
-- **Nhiều hóa đơn cùng lúc**: các tab ở bên phải (F4 tạo mới). Hóa đơn lưu trong trình duyệt nên F5 không mất.
+- **Nhiều hóa đơn cùng lúc**: các tab ở bên phải (**Alt+N** hoặc F4 tạo mới). Hóa đơn lưu trong trình duyệt nên F5 không mất.
 - **Mã giảm giá**: nhập mã rồi "Áp dụng" (không giới hạn số lần dùng ở giai đoạn này).
-- **Thanh toán**: chọn tiền mặt / chuyển khoản / quẹt thẻ; tiền mặt thì nhập tiền khách đưa (có nút gợi ý), hệ thống tính tiền thừa. Bấm **THANH TOÁN (F9)**.
+- **Thanh toán hợp nhất (chia đôi)**: bấm **THANH TOÁN (F8)** để mở popup. Khách có thể trả bằng **một hoặc nhiều hình thức trên cùng một hóa đơn**: tiền mặt + chuyển khoản + quẹt thẻ (nhập số tiền vào từng ô, nút "Điền đủ" điền sẵn phần còn thiếu).
+  - Chuyển khoản và quẹt thẻ phải **đúng số tiền** (không có tiền thừa); chỉ **tiền mặt** mới được thối lại.
+  - Ô mã giao dịch / 4 số cuối thẻ không bắt buộc. Popup báo "Còn thiếu" / "Tiền thừa trả khách"; nút **HOÀN TẤT** chỉ sáng khi tổng các khoản khớp tổng tiền.
+  - Ví dụ: hóa đơn 1.500.000đ, khách đưa 600.000đ tiền mặt + 1.000.000đ chuyển khoản → thối 100.000đ. Hóa đơn lưu hình thức `NHIEU_HINH_THUC`, hóa đơn in ra liệt kê từng khoản.
 - **In hóa đơn**: hộp thoại thành công có nút "In hóa đơn" (khổ 80 mm, đổi sang A5 được). Xem / in lại ở "Hóa đơn đã bán".
-- Phím tắt: F2 tìm kiếm, F4 hóa đơn mới, F9 thanh toán, Esc đóng hộp thoại.
+- **Phím tắt**:
+
+| Phím | Tác dụng |
+|---|---|
+| `Alt + N` | Tạo hóa đơn mới (mở tab hóa đơn mới, con trỏ nhảy về ô tìm kiếm). F4 vẫn dùng được |
+| `F2` | Nhảy ngay vào ô tìm kiếm (đang hiện "Thanh toán thành công" thì tự đóng để bán tiếp) |
+| `F8` | Mở popup thanh toán; bấm **F8 lần nữa khi popup đang mở** = hoàn tất đơn hàng |
+| `Esc` | Đóng hộp thoại |
+
+  Khi popup thanh toán / voucher / chọn phân loại đang mở thì Alt+N và F2 bị chặn (bấm Esc trước) để không tạo nhầm hóa đơn.
 
 **An toàn dữ liệu**: giá và tồn kho do server tự kiểm tra lại lúc thanh toán (không tin dữ liệu từ trình duyệt). Trừ tồn kho, lưu hóa đơn, lưu dòng chi tiết và lịch sử nằm trong **một transaction**; thiếu hàng ở bất kỳ dòng nào thì hủy toàn bộ. Bấm thanh toán hai lần không tạo hai hóa đơn.
 
 ## 4. Kiến trúc MVC (không dùng Generic)
 ```
 src/main/java/com/pickhub/
-├── entity/        Model: 18 entity + BaseEntity (getter/setter viết tay)
+├── entity/        Model: 19 entity (18 bảng gốc + ChiTietThanhToanHoaDon) + BaseEntity (getter/setter viết tay)
 ├── repository/    INTERFACE tầng truy cập dữ liệu
 │   ├── IBaseRepository          Base CRUD Interface: layTatCa/tim/them/capNhat/xoa/dem cho TỪNG entity
 │   └── IChiTietSanPhamRepository, IHoaDonRepository, ... (kế thừa IBaseRepository, thêm truy vấn riêng)
@@ -68,6 +81,7 @@ src/main/webapp/
 Quy ước: không khai báo lớp / phương thức generic (`<T>`), mỗi entity có hàm riêng (`themSanPham`, `capNhatHoaDon`, `xoaPhieuGiamGia`...). Đọc `BaseRepository` là thấy hết các hàm CRUD của hệ thống. Ghi chú nghiệp vụ quan trọng bằng `// note code nhu nay nhe ban: ...`.
 
 ## 5. Thay đổi cơ sở dữ liệu (đã giải thích trong `sql/02_Migration_POS.sql`)
+- **Thanh toán chia đôi** (`sql/03_Migration_ThanhToanChiaDoi.sql`): thêm bảng `ChiTietThanhToanHoaDon` (mỗi dòng = 1 hình thức khách đã trả: `phuongThuc`, `soTien` tính vào hóa đơn, `tienKhachDua` (chỉ tiền mặt), `maThamChieu`; unique theo `(maHoaDon, phuongThuc)`); cho phép `HoaDon.phuongThucThanhToan = 'NHIEU_HINH_THUC'`; tự tạo dòng thanh toán cho các hóa đơn tại quầy cũ. `HoaDon.tienKhachDua` = tổng khách đưa (mặt + chuyển khoản + thẻ), `tienThua = tienKhachDua - tongTien` nên vẫn khớp CHECK cũ.
 - `HoaDon` thêm: `kenhBan` (`ONLINE` mặc định / `TAI_QUAY`), `phuongThucThanhToan`, `tienKhachDua`, `tienThua` + ràng buộc CHECK + chỉ mục.
 - Thêm khách hệ thống `khachle@pickhub.local` (bị khóa, không đăng nhập được) vì `HoaDon.maKhachHang` bắt buộc có.
 - Hóa đơn bán tại quầy lưu `trangThai = HOAN_THANH`; thu ngân lưu ở `maNhanVienXacNhan`; các cột địa chỉ giao hàng (bắt buộc theo CHECK của bảng) ghi "Tại quầy".
@@ -79,7 +93,11 @@ Quy ước: không khai báo lớp / phương thức generic (`<T>`), mỗi enti
 | Tình huống | Kết quả mong đợi |
 |---|---|
 | Thêm 2 mặt hàng, trả tiền mặt đủ tiền | Hóa đơn HOAN_THANH, ton kho giảm đúng, in được hóa đơn |
-| Khách đưa thiếu tiền | Báo "Tiền khách đưa chưa đủ", không tạo hóa đơn |
+| Khách đưa thiếu tiền | Popup báo "Còn thiếu", nút HOÀN TẤT khóa; server cũng báo "Khách còn thiếu ... đ", không tạo hóa đơn |
+| Chia đôi: 600.000 tiền mặt + 1.000.000 chuyển khoản cho hóa đơn 1.500.000 | Thành công, thối 100.000đ, hóa đơn lưu `NHIEU_HINH_THUC` + 2 dòng `ChiTietThanhToanHoaDon` (500.000 mặt, 1.000.000 CK), in hóa đơn liệt kê từng khoản |
+| Chuyển khoản + quẹt thẻ lớn hơn tổng tiền | Báo "vượt quá tổng tiền, chỉ tiền mặt mới có tiền thừa" |
+| Đã đủ bằng chuyển khoản nhưng còn nhập tiền mặt | Báo bỏ trống ô tiền mặt |
+| Alt+N / F2 / F8 | Tab hóa đơn mới / nhảy ô tìm kiếm / mở popup thanh toán, F8 lần 2 hoàn tất |
 | Số lượng vượt tồn | Báo chỉ còn n cái |
 | 2 máy cùng mua mặt hàng chỉ còn 1 | 1 hóa đơn thành công, hóa đơn kia báo thiếu hàng, tồn không âm |
 | Nhập mã giảm giá hết hạn / chưa tới hạn / dưới giá trị tối thiểu | Báo lỗi tương ứng |

@@ -22,8 +22,10 @@
         clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 3200);
     }
     function maYeuCauMoi() { return 'Y' + Date.now() + Math.random().toString(36).slice(2, 8); }
+    // note code nhu nay nhe ban: tt = cac khoan khach tra cho hoa don nay (THANH TOAN CHIA DOI): mat = tien mat khach dua, ck = chuyen khoan, the = quet the
+    function ttMoi() { return {mat: 0, ck: 0, the: 0, maCk: '', maThe: ''}; }
     function hoaDonMoi(stt) {
-        return {ten: 'Hóa đơn ' + stt, dong: [], maGiamGia: '', giamGia: 0, phuongThuc: 'TIEN_MAT', tienKhachDua: 0, tenKhach: '', sdt: '', ghiChu: '', maYeuCau: maYeuCauMoi()};
+        return {ten: 'Hóa đơn ' + stt, dong: [], maGiamGia: '', giamGia: 0, tt: ttMoi(), tenKhach: '', sdt: '', ghiChu: '', maYeuCau: maYeuCauMoi()};
     }
     function luu() { try { localStorage.setItem(KHOA_LUU, JSON.stringify({bills: bills, dangChon: dangChon})); } catch (e) { } }
     function nap() {
@@ -32,6 +34,7 @@
             if (d && d.bills && d.bills.length) { bills = d.bills; dangChon = Math.min(d.dangChon || 0, bills.length - 1); }
         } catch (e) { }
         if (!bills.length) { bills = [hoaDonMoi(1)]; dangChon = 0; }
+        bills.forEach(function (b) { if (!b.tt) b.tt = ttMoi(); });      // hoa don luu tu ban cu (chua co chia doi) thi them khung thanh toan
     }
     function hd() { return bills[dangChon]; }
     function tamTinh(b) { var t = 0; b.dong.forEach(function (d) { t += d.giaBan * d.sl; }); return t; }
@@ -168,37 +171,13 @@
         $('t-tamtinh').textContent = tien(tamTinh(b)) + ' đ';
         $('t-giam').textContent = '- ' + tien(b.giamGia || 0) + ' đ';
         $('t-tong').textContent = tien(tongTien(b)) + ' đ';
-        // thanh toan
-        var pts = document.querySelectorAll('.pt-chon button');
-        for (var i = 0; i < pts.length; i++) { pts[i].classList.toggle('on', pts[i].dataset.pt === b.phuongThuc); }
-        var tm = b.phuongThuc === 'TIEN_MAT';
-        $('khu-tien-mat').style.display = tm ? 'block' : 'none';
-        $('o-dua').value = b.tienKhachDua ? tien(b.tienKhachDua) : '';
+        // thong tin khach + nut thanh toan (hinh thuc tra tien nam trong popup thanh toan)
         $('o-khach').value = b.tenKhach; $('o-sdt').value = b.sdt; $('o-ghichu').value = b.ghiChu;
-        veTienThua();
         $('btn-tra').disabled = !b.dong.length;
-        veNhanh();
+        if ($('lop-tt').classList.contains('mo')) capNhatThanhToan();      // tong tien doi (vd voucher vua duoc tinh xong) thi popup thanh toan cap nhat theo
         capNhatTonTrenGiao();      // moi lan hoa don doi (them / bot / xoa dong / dong tab...) thi so ton hien tren man hinh cung doi
         luu();
     }
-    function veTienThua() {
-        var b = hd(), t = tongTien(b), e = $('t-thua');
-        if (b.phuongThuc !== 'TIEN_MAT') return;
-        var thua = (b.tienKhachDua || 0) - t;
-        if (!b.tienKhachDua) { e.textContent = '—'; e.className = 'tien-thua'; }
-        else if (thua < 0) { e.textContent = 'Thiếu ' + tien(-thua) + ' đ'; e.className = 'tien-thua thieu'; }
-        else { e.textContent = tien(thua) + ' đ'; e.className = 'tien-thua du'; }
-    }
-    function veNhanh() {
-        var t = tongTien(hd()), goiY = [], h = '';
-        if (t > 0) {
-            goiY.push(t);
-            [10000, 50000, 100000, 200000, 500000].forEach(function (m) { var v = Math.ceil(t / m) * m; if (goiY.indexOf(v) < 0 && goiY.length < 5) goiY.push(v); });
-            goiY.forEach(function (v) { h += '<button data-v="' + v + '">' + tien(v) + '</button>'; });
-        }
-        $('nhanh-tien').innerHTML = h;
-    }
-
     // ---------- ma giam gia (xem truoc) ----------
     var henPhieu = null;
     function kiemTraPhieuSau() { clearTimeout(henPhieu); henPhieu = setTimeout(kiemTraPhieu, 250); }
@@ -480,23 +459,99 @@
         }, true);
     }
 
-    // ---------- thanh toan ----------
-    function thanhToan() {
+    // =====================================================================
+    // THANH TOAN HOP NHAT (CHIA DOI) - popup thanh toan, mo bang nut "THANH TOAN" hoac phim F8
+    // note code nhu nay nhe ban: khach tra bang NHIEU hinh thuc tren cung 1 hoa don. Quy tac (server cung kiem tra lai):
+    //   - chuyen khoan + quet the phai DUNG so tien, khong co tien thua
+    //   - TIEN MAT tra not phan con lai; khach dua nhieu hon thi thoi lai
+    //   - hoa don chi duoc hoan tat khi tong cac khoan = tong tien
+    // =====================================================================
+    var dangGui = false;       // dang gui thanh toan len server (chan bam 2 lan)
+
+    // tinh cac con so cho popup tu b.tt va tong tien
+    function tinhThanhToan(b) {
+        var tong = tongTien(b), t = b.tt;
+        var khongMat = (t.ck || 0) + (t.the || 0);              // chuyen khoan + the
+        var canMat = tong - khongMat;                           // phan con lai phai do tien mat tra
+        var r = {tong: tong, khongMat: khongMat, canMat: Math.max(0, canMat), daNhan: (t.mat || 0) + khongMat, thieu: 0, thua: 0, loi: ''};
+        if (canMat < 0) { r.loi = 'Chuyển khoản + quẹt thẻ vượt quá tổng tiền. Chỉ tiền mặt mới có tiền thừa.'; }
+        else if (canMat === 0 && (t.mat || 0) > 0) { r.loi = 'Đã đủ tiền bằng chuyển khoản / thẻ, hãy bỏ trống ô tiền mặt.'; }
+        else if ((t.mat || 0) < canMat) { r.thieu = canMat - (t.mat || 0); }
+        else { r.thua = (t.mat || 0) - canMat; }
+        r.hopLe = !r.loi && r.thieu === 0;
+        return r;
+    }
+    function moThanhToan() {
         var b = hd();
         if (!b.dong.length) { toast('Hóa đơn chưa có mặt hàng', true); return; }
-        var tong = tongTien(b);
-        if (b.phuongThuc === 'TIEN_MAT' && (b.tienKhachDua || 0) < tong) { toast('Tiền khách đưa chưa đủ', true); $('o-dua').focus(); return; }
-        var nut = $('btn-tra'); nut.disabled = true; nut.textContent = 'Đang xử lý...';
+        $('tt-ten-hd').textContent = b.ten;
+        $('tt-mat').value = b.tt.mat ? tien(b.tt.mat) : '';
+        $('tt-ck').value = b.tt.ck ? tien(b.tt.ck) : '';
+        $('tt-the').value = b.tt.the ? tien(b.tt.the) : '';
+        $('tt-ck-ma').value = b.tt.maCk || '';
+        $('tt-the-ma').value = b.tt.maThe || '';
+        $('lop-tt').classList.add('mo');
+        capNhatThanhToan();
+        $('tt-mat').focus(); $('tt-mat').select();
+    }
+    function dongThanhToan() { $('lop-tt').classList.remove('mo'); }
+    // ve lai tong tien, "khach da dua", "con thieu / tien thua" va cac nut goi y tien mat (KHONG ghi de o dang nhap)
+    function capNhatThanhToan() {
+        var b = hd(), r = tinhThanhToan(b);
+        $('tt-tong').textContent = tien(r.tong) + ' đ';
+        $('tt-da-nhan').textContent = tien(r.daNhan) + ' đ';
+        var kq = $('tt-ket-qua');
+        if (r.loi) { $('tt-nhan-ket-qua').textContent = 'Chưa hợp lệ'; kq.textContent = '—'; kq.className = 'tien-thua'; }
+        else if (r.thieu > 0) { $('tt-nhan-ket-qua').textContent = 'Còn thiếu'; kq.textContent = tien(r.thieu) + ' đ'; kq.className = 'tien-thua thieu'; }
+        else { $('tt-nhan-ket-qua').textContent = 'Tiền thừa trả khách'; kq.textContent = tien(r.thua) + ' đ'; kq.className = 'tien-thua du'; }
+        $('tt-loi').textContent = r.loi;
+        $('tt-hoan-tat').disabled = !r.hopLe || dangGui;
+        // goi y so tien mat khach hay dua: dung phan can tra, roi lam tron len cac menh gia
+        var goiY = [], h = '';
+        if (r.canMat > 0) {
+            goiY.push(r.canMat);
+            [10000, 50000, 100000, 200000, 500000].forEach(function (m) { var v = Math.ceil(r.canMat / m) * m; if (goiY.indexOf(v) < 0 && goiY.length < 5) goiY.push(v); });
+            goiY.forEach(function (v) { h += '<button type="button" data-v="' + v + '">' + tien(v) + '</button>'; });
+        }
+        $('tt-nhanh').innerHTML = h;
+        luu();
+    }
+    // nut "Dien du": dien so tien con thieu vao hinh thuc k (mat / ck / the) = tong - 2 hinh thuc con lai
+    function dienDu(k) {
+        var t = hd().tt, tong = tongTien(hd());
+        var conLai = tong - (k === 'mat' ? 0 : (t.mat || 0)) - (k === 'ck' ? 0 : (t.ck || 0)) - (k === 'the' ? 0 : (t.the || 0));
+        t[k] = Math.max(0, conLai);
+        $('tt-' + k).value = t[k] ? tien(t[k]) : '';
+        capNhatThanhToan();
+    }
+    // F8 / nut HOAN TAT: gui hoa don len server
+    function hoanTatThanhToan() {
+        if (dangGui) return;
+        var b = hd();
+        if (!b.dong.length) { toast('Hóa đơn chưa có mặt hàng', true); return; }
+        var r = tinhThanhToan(b);
+        if (!r.hopLe) { toast(r.loi || ('Khách còn thiếu ' + tien(r.thieu) + ' đ'), true); return; }
+        dangGui = true;
+        var nut = $('tt-hoan-tat'); nut.disabled = true; nut.textContent = 'Đang xử lý...';
+        function xong() { dangGui = false; nut.textContent = 'HOÀN TẤT (F8)'; nut.disabled = false; }
         var p = new URLSearchParams();
         p.set('dong', b.dong.map(function (d) { return d.id + ':' + d.sl; }).join(','));
-        p.set('maGiamGia', b.maGiamGia || ''); p.set('phuongThuc', b.phuongThuc);
-        p.set('tienKhachDua', b.phuongThuc === 'TIEN_MAT' ? b.tienKhachDua : tong);
+        p.set('maGiamGia', b.maGiamGia || '');
+        // note code nhu nay nhe ban: gui TUNG khoan khach tra (o nao 0 thi server bo qua); server tu kiem tra lai tong khop tong tien hoa don
+        p.set('tienMat', b.tt.mat || 0); p.set('tienChuyenKhoan', b.tt.ck || 0); p.set('tienQuetThe', b.tt.the || 0);
+        p.set('thamChieuCK', b.tt.maCk || ''); p.set('thamChieuThe', b.tt.maThe || '');
         p.set('tenKhach', b.tenKhach); p.set('sdtKhach', b.sdt); p.set('ghiChu', b.ghiChu);
         p.set('maYeuCau', b.maYeuCau);       // chong gui trung hoa don neu bam 2 lan
         goi(CTX + '/pos/api/thanh-toan', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: p.toString()})
             .then(function (kq) {
-                nut.textContent = 'THANH TOÁN (F9)'; nut.disabled = false;
-                if (!kq.ok) { toast(kq.thongBao, true); taiSanPham(trangHienTai); return; }
+                xong();
+                if (!kq.ok) {
+                    toast(kq.thongBao, true);
+                    // loi tu server (het hang, tien khong khop...): het hang thi dong popup de nhan vien sua hoa don, loi tien thi o lai popup de sua
+                    taiSanPham(trangHienTai);
+                    return;
+                }
+                dongThanhToan();
                 hienThanhCong(kq);
                 // xoa hoa don vua thanh toan, giu lai cac hoa don khac
                 if (bills.length > 1) { bills.splice(dangChon, 1); dangChon = Math.max(0, dangChon - 1); }
@@ -504,11 +559,13 @@
                 veHoaDon();
                 taiSanPham(trangHienTai);        // cap nhat lai ton kho tren luoi
                 capNhatCa(kq.tongTien);
-            }).catch(function (e) { nut.textContent = 'THANH TOÁN (F9)'; nut.disabled = false; if (e.message !== '401') toast('Không kết nối được máy chủ, hóa đơn CHƯA được tạo', true); });
+            }).catch(function (e) { xong(); if (e.message !== '401') toast('Không kết nối được máy chủ, hóa đơn CHƯA được tạo', true); });
     }
+    var TEN_PHUONG_THUC = {TIEN_MAT: 'Tiền mặt', CHUYEN_KHOAN: 'Chuyển khoản', THE: 'Quẹt thẻ', NHIEU_HINH_THUC: 'Kết hợp nhiều hình thức'};
     function hienThanhCong(kq) {
         $('tc-ma').textContent = kq.maTraCuu;
         $('tc-tong').textContent = tien(kq.tongTien) + ' đ';
+        $('tc-pt').textContent = 'Hình thức: ' + (TEN_PHUONG_THUC[kq.phuongThuc] || '');
         $('tc-thua').textContent = tien(kq.tienThua) + ' đ';
         $('tc-thua-dong').style.display = kq.tienThua > 0 ? 'block' : 'none';
         var linkIn = CTX + '/pos/in-hoa-don?id=' + kq.maHoaDon + '&tuDong=1';
@@ -589,27 +646,55 @@
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && spDangMo) dongPopupBienThe(); });
         ganGoiYVoucher();
 
-        document.querySelector('.pt-chon').addEventListener('click', function (e) {
-            if (!e.target.dataset.pt) return;
-            hd().phuongThuc = e.target.dataset.pt; veHoaDon();
+        // popup thanh toan chia doi: 3 o tien (mat / chuyen khoan / the) + 2 o ma tham chieu
+        ['mat', 'ck', 'the'].forEach(function (k) {
+            $('tt-' + k).addEventListener('input', function () { hd().tt[k] = so(this.value); this.value = hd().tt[k] ? tien(hd().tt[k]) : ''; capNhatThanhToan(); });
+            $('tt-' + k).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); hoanTatThanhToan(); } });
+            $('tt-' + k).addEventListener('focus', function () { this.select(); });
         });
-        $('o-dua').addEventListener('input', function () { hd().tienKhachDua = so(this.value); this.value = hd().tienKhachDua ? tien(hd().tienKhachDua) : ''; veTienThua(); luu(); });
-        $('nhanh-tien').addEventListener('click', function (e) { if (e.target.dataset.v) { hd().tienKhachDua = parseInt(e.target.dataset.v, 10); veHoaDon(); } });
+        $('tt-ck-ma').addEventListener('input', function () { hd().tt.maCk = this.value; luu(); });
+        $('tt-the-ma').addEventListener('input', function () { hd().tt.maThe = this.value; luu(); });
+        $('lop-tt').addEventListener('click', function (e) {
+            if (e.target === this) { dongThanhToan(); return; }                    // bam ra vung toi ben ngoai de dong
+            var n = e.target.closest('[data-dien]'); if (n) dienDu(n.dataset.dien);
+        });
+        $('tt-nhanh').addEventListener('click', function (e) { if (e.target.dataset.v) { hd().tt.mat = parseInt(e.target.dataset.v, 10); $('tt-mat').value = tien(hd().tt.mat); capNhatThanhToan(); } });
+        $('tt-dong').onclick = dongThanhToan;
+        $('tt-huy').onclick = dongThanhToan;
+        $('tt-hoan-tat').onclick = hoanTatThanhToan;
         $('o-khach').addEventListener('input', function () { hd().tenKhach = this.value; luu(); });
         $('o-sdt').addEventListener('input', function () { hd().sdt = this.value; luu(); });
         $('o-ghichu').addEventListener('input', function () { hd().ghiChu = this.value; luu(); });
-        $('btn-tra').onclick = thanhToan;
+        $('btn-tra').onclick = moThanhToan;
         $('btn-xoa-hd').onclick = function () {
             if (hd().dong.length && !confirm('Xóa toàn bộ mặt hàng trong hóa đơn này?')) return;
             var ten = hd().ten; bills[dangChon] = hoaDonMoi(1); bills[dangChon].ten = ten; veHoaDon();
         };
         $('tc-moi').onclick = function () { $('lop-tc').classList.remove('mo'); $('o-tim').focus(); };
 
+        // ===== PHIM TAT =====
+        // note code nhu nay nhe ban: Alt+N = hoa don moi (tab moi) · F2 = nhay vao o tim kiem · F8 = mo popup thanh toan, bam lan nua (khi popup dang mo) = hoan tat don.
+        //   Dung e.code === 'KeyN' (khong dung e.key) vi tren Mac Alt+N ra ky tu khac. Popup thanh toan / voucher / phan loai dang mo thi chan Alt+N va F2 (bam Esc truoc).
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'F2') { e.preventDefault(); $('o-tim').focus(); $('o-tim').select(); }
-            else if (e.key === 'F4') { e.preventDefault(); hoaDonMoiTab(); }
-            else if (e.key === 'F9') { e.preventDefault(); if (!$('lop-tc').classList.contains('mo') && !$('lop-voucher').classList.contains('mo') && !$('lop-bt').classList.contains('mo')) thanhToan(); }
-            else if (e.key === 'Escape') { $('lop-tc').classList.remove('mo'); dongVoucher(); }
+            var coPopup = $('lop-tt').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo');
+            if (e.key === 'F2') {
+                e.preventDefault();
+                if (coPopup) return;
+                $('lop-tc').classList.remove('mo');              // dang hien "thanh toan thanh cong" thi dong lai de ban tiep ngay
+                $('o-tim').focus(); $('o-tim').select();
+            } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') {
+                e.preventDefault();
+                if (coPopup) return;
+                $('lop-tc').classList.remove('mo');
+                hoaDonMoiTab();
+            } else if (e.key === 'F4') { e.preventDefault(); if (!coPopup) hoaDonMoiTab(); }
+            else if (e.key === 'F8') {
+                e.preventDefault();
+                if ($('lop-tc').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo')) return;
+                if ($('lop-tt').classList.contains('mo')) hoanTatThanhToan();      // popup dang mo: F8 = hoan tat don hang
+                else moThanhToan();                                                  // chua mo: F8 = mo popup thanh toan
+            }
+            else if (e.key === 'Escape') { $('lop-tc').classList.remove('mo'); dongVoucher(); dongThanhToan(); }
         });
         // dong ho
         function chay() { var n = new Date(); $('dong-ho').textContent = n.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) + ' · ' + n.toLocaleDateString('vi-VN'); }
@@ -619,6 +704,7 @@
         if (bills.length >= 8) { toast('Tối đa 8 hóa đơn cùng lúc', true); return; }
         var stt = 1; bills.forEach(function (b) { var m = /(\d+)$/.exec(b.ten); if (m && parseInt(m[1], 10) >= stt) stt = parseInt(m[1], 10) + 1; });
         bills.push(hoaDonMoi(stt)); dangChon = bills.length - 1; veHoaDon();
+        $('o-tim').focus();      // tao hoa don moi xong thi con tro nhay ve o tim kiem de quet / go san pham ngay
     }
 
     window.addEventListener('DOMContentLoaded', function () {

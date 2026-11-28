@@ -46,7 +46,7 @@ public class HibernateUtil {
         hibernate.put(Environment.SHOW_SQL, cauHinh.getProperty("db.show_sql", "false"));
 
         Configuration configuration = new Configuration();
-        // note code nhu nay nhe ban: khai bao du 18 entity, thieu 1 cai se loi "X is not mapped"
+        // note code nhu nay nhe ban: khai bao du 19 entity (18 bang goc + ChiTietThanhToanHoaDon cho thanh toan chia doi), thieu 1 cai se loi "X is not mapped"
         configuration.addAnnotatedClass(ThuongHieu.class);
         configuration.addAnnotatedClass(DanhMuc.class);
         configuration.addAnnotatedClass(MauSac.class);
@@ -65,6 +65,7 @@ public class HibernateUtil {
         configuration.addAnnotatedClass(HoaDonChiTiet.class);
         configuration.addAnnotatedClass(LichSuTrangThaiHoaDon.class);
         configuration.addAnnotatedClass(SuDungPhieuGiamGia.class);
+        configuration.addAnnotatedClass(ChiTietThanhToanHoaDon.class);
         configuration.setProperties(hibernate);
 
         ServiceRegistry registry = new StandardServiceRegistryBuilder().applySettings(configuration.getProperties()).build();

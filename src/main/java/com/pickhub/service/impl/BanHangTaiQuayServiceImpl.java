@@ -3,7 +3,9 @@ package com.pickhub.service.impl;
 import com.pickhub.dto.DongBanDTO;
 import com.pickhub.dto.KetQuaGiaDTO;
 import com.pickhub.dto.KetQuaPhieuDTO;
+import com.pickhub.dto.KhoanThanhToanDTO;
 import com.pickhub.entity.ChiTietSanPham;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.KhachHang;
@@ -18,6 +20,7 @@ import com.pickhub.service.IKhuyenMaiService;
 import com.pickhub.service.IPhieuGiamGiaService;
 import com.pickhub.util.MoTaBienTheUtil;
 import com.pickhub.util.NghiepVuException;
+import com.pickhub.util.ThanhToanUtil;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -43,8 +46,8 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
     private final IPhieuGiamGiaService phieuGiamGiaService = new PhieuGiamGiaServiceImpl();
 
     @Override
-    public HoaDon thanhToan(Long maNhanVien, List<DongBanDTO> danhSachDong, String maGiamGia, String phuongThuc,
-                            BigDecimal tienKhachDua, String tenKhach, String soDienThoaiKhach, String ghiChu) {
+    public HoaDon thanhToan(Long maNhanVien, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
+                            String tenKhach, String soDienThoaiKhach, String ghiChu) {
 
         // ---- 1. kiem tra dau vao ----
         if (maNhanVien == null) {
@@ -52,9 +55,6 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         }
         if (danhSachDong == null || danhSachDong.isEmpty()) {
             throw new NghiepVuException("Hóa đơn chưa có mặt hàng nào");
-        }
-        if (!"TIEN_MAT".equals(phuongThuc) && !"CHUYEN_KHOAN".equals(phuongThuc) && !"THE".equals(phuongThuc)) {
-            throw new NghiepVuException("Vui lòng chọn hình thức thanh toán");
         }
         String ten = tenKhach == null ? "" : tenKhach.trim();
         String sdt = soDienThoaiKhach == null ? "" : soDienThoaiKhach.trim();
@@ -129,16 +129,25 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         }
         BigDecimal tongTien = tamTinh.subtract(soTienGiam);
 
-        // ---- 5. tien khach dua / tien thua ----
-        BigDecimal tienThua = BigDecimal.ZERO;
-        BigDecimal khachDua = tienKhachDua;
-        if ("TIEN_MAT".equals(phuongThuc)) {
-            if (khachDua == null || khachDua.compareTo(tongTien) < 0) {
-                throw new NghiepVuException("Tiền khách đưa chưa đủ (cần tối thiểu " + tongTien.toPlainString() + " đ)");
+        // ---- 5. THANH TOAN HOP NHAT (chia doi): kiem tra cac khoan khach tra, tinh tien thua ----
+        // note code nhu nay nhe ban: khach co the tra bang NHIEU hinh thuc tren 1 hoa don (vd 500k tien mat + phan con lai chuyen khoan).
+        //   Quy tac: chuyen khoan + the phai DUNG so tien (khong thoi lai); chi TIEN MAT moi co tien thua.
+        //   Server tu kiem tra lai tong cac khoan = tong tien hoa don, khong tin so lieu trinh duyet tinh.
+        BigDecimal tienThua = ThanhToanUtil.kiemTraVaChiaTien(tongTien, cacKhoanThanhToan);
+        BigDecimal khachDua = BigDecimal.ZERO;                 // tong tien khach dua (tien mat + chuyen khoan + the)
+        List<ChiTietThanhToanHoaDon> dongThanhToan = new ArrayList<ChiTietThanhToanHoaDon>();
+        if (cacKhoanThanhToan != null) {
+            for (KhoanThanhToanDTO khoan : cacKhoanThanhToan) {
+                khachDua = khachDua.add(khoan.getSoTienKhachDua());
+                ChiTietThanhToanHoaDon dongTT = new ChiTietThanhToanHoaDon();
+                dongTT.setPhuongThuc(khoan.getPhuongThuc());
+                dongTT.setSoTien(khoan.getSoTienTinhVaoHoaDon());
+                // tien khach dua chi ghi cho tien mat (de in hoa don: khach dua bao nhieu, thoi lai bao nhieu)
+                dongTT.setTienKhachDua(ThanhToanUtil.TIEN_MAT.equals(khoan.getPhuongThuc()) ? khoan.getSoTienKhachDua() : null);
+                String thamChieu = khoan.getThamChieu() == null ? "" : khoan.getThamChieu().trim();
+                dongTT.setMaThamChieu(thamChieu.isEmpty() ? null : thamChieu);
+                dongThanhToan.add(dongTT);
             }
-            tienThua = khachDua.subtract(tongTien);
-        } else {
-            khachDua = tongTien;       // chuyen khoan / quet the: tra dung so tien, khong co tien thua
         }
 
         // ---- 6. dung hoa don (khach le tai quay) ----
@@ -164,12 +173,12 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         hoaDon.setNgayXacNhan(bayGio);
         hoaDon.setNgayGiaoThanhCong(bayGio);
         hoaDon.setKenhBan("TAI_QUAY");
-        hoaDon.setPhuongThucThanhToan(phuongThuc);
+        hoaDon.setPhuongThucThanhToan(ThanhToanUtil.phuongThucHoaDon(cacKhoanThanhToan));   // 1 hinh thuc -> luu hinh thuc do, tu 2 tro len -> NHIEU_HINH_THUC
         hoaDon.setTienKhachDua(khachDua);
         hoaDon.setTienThua(tienThua);
 
-        // ---- 7. luu trong 1 giao dich: tru ton + hoa don + dong + lich su ----
-        return hoaDonRepository.luuHoaDonTaiQuay(hoaDon, dongHoaDon, maNhanVien);
+        // ---- 7. luu trong 1 giao dich: tru ton + hoa don + dong + cac khoan thanh toan + lich su ----
+        return hoaDonRepository.luuHoaDonTaiQuay(hoaDon, dongHoaDon, dongThanhToan, maNhanVien);
     }
 
     /** Ma hoa don dang HDyyMMddHHmmss + 2 so ngau nhien (toi da 20 ky tu theo cot maTraCuu). */

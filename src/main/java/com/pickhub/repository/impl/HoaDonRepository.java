@@ -1,6 +1,7 @@
 package com.pickhub.repository.impl;
 
 import com.pickhub.dto.TrangHoaDonDTO;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.KhachHang;
@@ -23,11 +24,11 @@ public class HoaDonRepository extends BaseRepository implements IHoaDonRepositor
 
     /**
      * Luu hoa don ban tai quay.
-     * note code nhu nay nhe ban: TOAN BO (tru ton -> them hoa don -> them dong -> ghi lich su) nam trong MOT transaction.
+     * note code nhu nay nhe ban: TOAN BO (tru ton -> them hoa don -> them dong -> them cac khoan thanh toan -> ghi lich su) nam trong MOT transaction.
      * Neu 1 mat hang het hang (UPDATE ... WHERE soLuongTon >= soLuong khong cap nhat duoc dong nao) thi nem loi va rollback het.
      */
     @Override
-    public HoaDon luuHoaDonTaiQuay(HoaDon hoaDon, List<HoaDonChiTiet> danhSachDong, Long maNhanVien) {
+    public HoaDon luuHoaDonTaiQuay(HoaDon hoaDon, List<HoaDonChiTiet> danhSachDong, List<ChiTietThanhToanHoaDon> danhSachThanhToan, Long maNhanVien) {
         // sap xep dong theo ma mat hang de moi giao dich khoa dong ton kho theo CUNG thu tu -> tranh deadlock khi 2 may quay thanh toan cung luc
         List<HoaDonChiTiet> dongDaSapXep = new ArrayList<HoaDonChiTiet>(danhSachDong);
         Collections.sort(dongDaSapXep, new Comparator<HoaDonChiTiet>() {
@@ -76,7 +77,13 @@ public class HoaDonRepository extends BaseRepository implements IHoaDonRepositor
                 session.persist(dong);
             }
 
-            // ---- 4. ghi lich su trang thai (ban tai quay hoan thanh ngay) ----
+            // ---- 4. them cac khoan thanh toan (chia doi tien mat / chuyen khoan / the) cung giao dich voi hoa don ----
+            for (ChiTietThanhToanHoaDon khoan : danhSachThanhToan) {
+                khoan.setMaHoaDon(hoaDon.getMaHoaDon());
+                session.persist(khoan);
+            }
+
+            // ---- 5. ghi lich su trang thai (ban tai quay hoan thanh ngay) ----
             LichSuTrangThaiHoaDon lichSu = new LichSuTrangThaiHoaDon();
             lichSu.setMaHoaDon(hoaDon.getMaHoaDon());
             lichSu.setTuTrangThai(null);
@@ -101,6 +108,17 @@ public class HoaDonRepository extends BaseRepository implements IHoaDonRepositor
         Session session = moSession();
         try {
             return session.createQuery("from HoaDonChiTiet d where d.maHoaDon = :id order by d.maHoaDonChiTiet", HoaDonChiTiet.class)
+                    .setParameter("id", maHoaDon).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public List<ChiTietThanhToanHoaDon> timThanhToanTheoHoaDon(Long maHoaDon) {
+        Session session = moSession();
+        try {
+            return session.createQuery("from ChiTietThanhToanHoaDon t where t.maHoaDon = :id order by t.maChiTietThanhToan", ChiTietThanhToanHoaDon.class)
                     .setParameter("id", maHoaDon).list();
         } finally {
             session.close();

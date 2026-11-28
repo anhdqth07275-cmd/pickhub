@@ -18,6 +18,7 @@ import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.repository.IBaseRepository;
 import com.pickhub.util.HibernateUtil;
 import org.hibernate.Session;
@@ -1625,6 +1626,94 @@ public class BaseRepository implements IBaseRepository {
         Session session = moSession();
         try {
             return session.createQuery("select count(x) from SuDungPhieuGiamGia x", Long.class).uniqueResult();
+        } finally {
+            session.close();
+        }
+    }
+
+    // ==================== ChiTietThanhToanHoaDon ====================
+
+    @Override
+    public List<ChiTietThanhToanHoaDon> layTatCaChiTietThanhToanHoaDon() {
+        Session session = moSession();
+        try {
+            return session.createQuery("from ChiTietThanhToanHoaDon x order by x.maChiTietThanhToan desc", ChiTietThanhToanHoaDon.class).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon timChiTietThanhToanHoaDonTheoId(Long id) {
+        if (id == null) {
+            return null;
+        }
+        Session session = moSession();
+        try {
+            return session.get(ChiTietThanhToanHoaDon.class, id);
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon themChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            session.persist(chiTietThanhToanHoaDon);
+            giaoDich.commit();
+            return chiTietThanhToanHoaDon;
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon capNhatChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            ChiTietThanhToanHoaDon daLuu = (ChiTietThanhToanHoaDon) session.merge(chiTietThanhToanHoaDon);
+            giaoDich.commit();
+            return daLuu;
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public void xoaChiTietThanhToanHoaDon(Long id) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            ChiTietThanhToanHoaDon canXoa = session.get(ChiTietThanhToanHoaDon.class, id);
+            if (canXoa != null) {
+                session.remove(canXoa);
+            }
+            giaoDich.commit();
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public long demChiTietThanhToanHoaDon() {
+        Session session = moSession();
+        try {
+            return session.createQuery("select count(x) from ChiTietThanhToanHoaDon x", Long.class).uniqueResult();
         } finally {
             session.close();
         }

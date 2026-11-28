@@ -18,6 +18,7 @@ import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.repository.IBaseRepository;
 import com.pickhub.repository.impl.BaseRepository;
 import com.pickhub.service.IBaseService;
@@ -588,5 +589,36 @@ public class BaseServiceImpl implements IBaseService {
     @Override
     public long demSuDungPhieuGiamGia() {
         return baseRepository.demSuDungPhieuGiamGia();
+    }
+
+    // ==================== ChiTietThanhToanHoaDon ====================
+    @Override
+    public List<ChiTietThanhToanHoaDon> layTatCaChiTietThanhToanHoaDon() {
+        return baseRepository.layTatCaChiTietThanhToanHoaDon();
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon timChiTietThanhToanHoaDonTheoId(Long id) {
+        return baseRepository.timChiTietThanhToanHoaDonTheoId(id);
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon themChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon) {
+        return baseRepository.themChiTietThanhToanHoaDon(chiTietThanhToanHoaDon);
+    }
+
+    @Override
+    public ChiTietThanhToanHoaDon capNhatChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon) {
+        return baseRepository.capNhatChiTietThanhToanHoaDon(chiTietThanhToanHoaDon);
+    }
+
+    @Override
+    public void xoaChiTietThanhToanHoaDon(Long id) {
+        baseRepository.xoaChiTietThanhToanHoaDon(id);
+    }
+
+    @Override
+    public long demChiTietThanhToanHoaDon() {
+        return baseRepository.demChiTietThanhToanHoaDon();
     }
 }

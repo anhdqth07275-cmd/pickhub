@@ -2,6 +2,7 @@ package com.pickhub.service;
 
 import com.pickhub.dto.HoaDonQuayDongDTO;
 import com.pickhub.dto.TongKetNgayDTO;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 
@@ -17,6 +18,9 @@ public interface IHoaDonService extends IBaseService {
     HoaDon timHoaDonTaiQuayTheoId(Long maHoaDon);
 
     List<HoaDonChiTiet> layDongHoaDon(Long maHoaDon);
+
+    /** Cac khoan thanh toan (tien mat / chuyen khoan / the) cua hoa don, dung de in hoa don chia doi. */
+    List<ChiTietThanhToanHoaDon> layThanhToanHoaDon(Long maHoaDon);
 
     TongKetNgayDTO tongKet(LocalDate tuNgay, LocalDate denNgay, Long maNhanVien);
 }

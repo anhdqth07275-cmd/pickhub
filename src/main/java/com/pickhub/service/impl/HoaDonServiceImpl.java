@@ -3,6 +3,7 @@ package com.pickhub.service.impl;
 import com.pickhub.dto.HoaDonQuayDongDTO;
 import com.pickhub.dto.TongKetNgayDTO;
 import com.pickhub.dto.TrangHoaDonDTO;
+import com.pickhub.entity.ChiTietThanhToanHoaDon;
 import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.repository.IHoaDonRepository;
@@ -58,6 +59,11 @@ public class HoaDonServiceImpl extends BaseServiceImpl implements IHoaDonService
     }
 
     @Override
+    public List<ChiTietThanhToanHoaDon> layThanhToanHoaDon(Long maHoaDon) {
+        return hoaDonRepository.timThanhToanTheoHoaDon(maHoaDon);
+    }
+
+    @Override
     public TongKetNgayDTO tongKet(LocalDate tuNgay, LocalDate denNgay, Long maNhanVien) {
         Object[] ketQua = hoaDonRepository.tongKetTaiQuay(tuNgay.atStartOfDay(), denNgay.plusDays(1).atStartOfDay(), maNhanVien);
         long soHoaDon = ketQua[0] == null ? 0 : ((Number) ketQua[0]).longValue();
@@ -74,6 +80,9 @@ public class HoaDonServiceImpl extends BaseServiceImpl implements IHoaDonService
         }
         if ("THE".equals(ma)) {
             return "Quẹt thẻ";
+        }
+        if ("NHIEU_HINH_THUC".equals(ma)) {
+            return "Kết hợp nhiều hình thức";
         }
         return "";
     }

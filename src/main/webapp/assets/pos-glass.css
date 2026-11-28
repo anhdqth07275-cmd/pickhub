@@ -85,9 +85,9 @@ details.them-tt summary, .phim-tat { color: var(--ph-muted); }
 /* ---------- popup: thanh cong, chon bien the, voucher ---------- */
 .lop-phu { background: var(--ph-overlay); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .lop-phu.mo { animation: ph-fade .22s ease both; }
-.hop, .hop-bt, .hop-vc { background: var(--ph-glass-2); color: var(--ph-ink); border: 1px solid var(--ph-border); border-radius: 24px;
+.hop, .hop-bt, .hop-vc, .hop-tt { background: var(--ph-glass-2); color: var(--ph-ink); border: 1px solid var(--ph-border); border-radius: 24px;
     -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
-.lop-phu.mo .hop, .lop-phu.mo .hop-bt, .lop-phu.mo .hop-vc { animation: ph-pop .35s var(--ph-ease) both; }
+.lop-phu.mo .hop, .lop-phu.mo .hop-bt, .lop-phu.mo .hop-vc, .lop-phu.mo .hop-tt { animation: ph-pop .35s var(--ph-ease) both; }
 .hop .tick { background: var(--ph-accent-fill); color: var(--ph-accent-fg); box-shadow: 0 0 0 8px var(--ph-accent-soft-2); }
 .bt-hieu, .bt-chan, .vc-ghi-chu, .bt-gia s, .bt-gia-dong s { color: var(--ph-muted); }
 .bt-chan { border-top-color: var(--ph-line); }
@@ -174,3 +174,10 @@ h1 { letter-spacing: -.02em; }
 .the.het .anh, .the.het .tt { opacity: .5; }
 /* o so ton trong popup chon phan loai: khong xuong dong, du rong cho "Het hang" */
 .bt-ton { white-space: nowrap; min-width: 76px; box-sizing: border-box; border-radius: 99px; padding: 4px 10px; }
+
+/* popup thanh toan chia doi (F8) */
+.tt-tong { background: var(--ph-accent-fill); color: var(--ph-accent-fg); }
+.tt-tong b { color: var(--ph-accent-fg); }
+.tt-tom-tat { border-top-color: var(--ph-line); }
+.tt-loi { color: var(--ph-bad); }
+.tt-dong label small { color: var(--ph-muted); }

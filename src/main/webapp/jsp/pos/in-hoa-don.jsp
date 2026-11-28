@@ -79,9 +79,20 @@
         </c:if>
         <tr class="tong"><td>TỔNG CỘNG</td><td class="p"><fmt:formatNumber value="${hoaDon.tongTien}" pattern="#,##0"/> đ</td></tr>
         <tr><td>Hình thức</td><td class="p">${phuongThuc}</td></tr>
-        <c:if test="${hoaDon.phuongThucThanhToan == 'TIEN_MAT'}">
-            <tr><td>Khách đưa</td><td class="p"><fmt:formatNumber value="${hoaDon.tienKhachDua}" pattern="#,##0"/></td></tr>
-            <tr><td>Tiền thừa</td><td class="p"><fmt:formatNumber value="${hoaDon.tienThua}" pattern="#,##0"/></td></tr>
+        <%-- note code nhu nay nhe ban: hoa don co dong thanh toan thi in TUNG khoan (chia doi tien mat / chuyen khoan / the) --%>
+        <c:forEach items="${dsThanhToan}" var="tt">
+            <tr>
+                <td>&nbsp;- <c:choose>
+                    <c:when test="${tt.phuongThuc == 'TIEN_MAT'}">Tiền mặt</c:when>
+                    <c:when test="${tt.phuongThuc == 'CHUYEN_KHOAN'}">Chuyển khoản</c:when>
+                    <c:otherwise>Quẹt thẻ</c:otherwise>
+                </c:choose><c:if test="${not empty tt.maThamChieu}"> (<c:out value="${tt.maThamChieu}"/>)</c:if></td>
+                <td class="p"><fmt:formatNumber value="${tt.soTien}" pattern="#,##0"/></td>
+            </tr>
+        </c:forEach>
+        <c:if test="${hoaDon.tienThua.signum() > 0}">
+            <tr><td>Tổng khách đưa</td><td class="p"><fmt:formatNumber value="${hoaDon.tienKhachDua}" pattern="#,##0"/></td></tr>
+            <tr><td>Tiền thừa trả khách</td><td class="p"><fmt:formatNumber value="${hoaDon.tienThua}" pattern="#,##0"/></td></tr>
         </c:if>
     </table>
     <c:if test="${not empty hoaDon.ghiChu}"><div class="gach"></div><div>Ghi chú: <c:out value="${hoaDon.ghiChu}"/></div></c:if>
