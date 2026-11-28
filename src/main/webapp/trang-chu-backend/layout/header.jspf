@@ -23,6 +23,7 @@
     <%-- note code nhu nay nhe ban: giao dien kinh mo xanh la (sang/toi). Nap SAU admin.css. Xem assets/theme.css va admin-glass.css --%>
     <%@ include file="/WEB-INF/theme-head.jspf" %>
     <link rel="stylesheet" href="${ctx}/assets/admin-glass.css">
+    <link rel="stylesheet" href="${ctx}/assets/thong-bao.css">
 </head>
 <body>
 <aside class="sidebar">
@@ -104,8 +105,27 @@
     </c:if>
 
     <%-- note code nhu nay nhe ban: thanh tim kiem toan cuc, co mat o moi trang backend. Ctrl + K de focus (script o footer.jspf) --%>
-    <form class="global-search" method="get" action="${ctx}/wp-admin/tim-kiem">
-        <input id="timToanCuc" type="text" name="q" value="<c:out value='${param.q}'/>" autocomplete="off"
-               placeholder="Tìm mã đơn (#HD...), SĐT khách, tên sản phẩm...">
-        <kbd>Ctrl K</kbd>
-    </form>
+    <div class="ph-topbar">
+        <form class="global-search" method="get" action="${ctx}/wp-admin/tim-kiem">
+            <input id="timToanCuc" type="text" name="q" value="<c:out value='${param.q}'/>" autocomplete="off"
+                   placeholder="Tìm mã đơn (#HD...), SĐT khách, tên sản phẩm...">
+        </form>
+
+        <%-- chuong thong bao: hover hoac bam de xo danh sach --%>
+        <div class="ph-bell" id="phBell">
+            <button type="button" class="ph-bell-btn" id="phBellBtn" aria-label="Thông báo" aria-haspopup="true">
+                <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/></svg>
+                <span class="ph-bell-badge" id="phBellBadge" hidden>0</span>
+            </button>
+            <div class="ph-bell-pop">
+                <div class="ph-bell-menu">
+                    <div class="ph-bell-head">
+                        <b>Thông báo</b>
+                        <button type="button" class="ph-bell-all" id="phBellAll" disabled>Đánh dấu tất cả đã đọc</button>
+                    </div>
+                    <div class="ph-bell-list" id="phBellList"><div class="ph-bell-empty">Đang tải…</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="${ctx}/assets/thong-bao.js" data-ctx="${ctx}" defer></script>

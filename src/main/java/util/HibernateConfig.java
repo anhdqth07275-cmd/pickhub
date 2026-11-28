@@ -42,7 +42,7 @@ public class HibernateConfig {
                 ThuongHieu.class, DanhMuc.class, MauSac.class, ChuViTayCam.class, KhoiLuong.class, ChatLieu.class,
                 NhanVien.class, KhachHang.class, SanPham.class, ChiTietSanPham.class, HinhAnhSanPham.class,
                 ChuongTrinhKhuyenMai.class, ChiTietChuongTrinhKhuyenMai.class, PhieuGiamGia.class,
-                HoaDon.class, HoaDonChiTiet.class, LichSuTrangThaiHoaDon.class, SuDungPhieuGiamGia.class
+                HoaDon.class, HoaDonChiTiet.class, LichSuTrangThaiHoaDon.class, SuDungPhieuGiamGia.class, ThongBao.class
         };
         for (Class<?> c : cacEntity) {
             conf.addAnnotatedClass(c);
