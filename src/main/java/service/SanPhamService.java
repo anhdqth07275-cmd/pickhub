@@ -64,6 +64,14 @@ public class SanPhamService {
             anhTheoId.put((Long) r[0], (String) r[1]);
         }
 
+        // note code nhu nay nhe ban: 1 truy van lay ma hang cua ca trang (khong query tung san pham)
+        Map<Long, List<String>> maHangTheoId = new HashMap<Long, List<String>>();
+        for (Object[] r : repo.layMaHangNhieuSanPham(idTrang)) {
+            List<String> ds = maHangTheoId.get((Long) r[0]);
+            if (ds == null) { ds = new ArrayList<String>(); maHangTheoId.put((Long) r[0], ds); }
+            ds.add((String) r[1]);
+        }
+
         List<SanPhamDongDTO> dong = new ArrayList<SanPhamDongDTO>();
         for (Long id : idTrang) {
             Object[] t = tongHop.get(id);
@@ -75,6 +83,7 @@ public class SanPhamService {
                     t == null ? 0 : ((Number) t[3]).longValue(),
                     t == null ? 0 : ((Number) t[4]).longValue(),
                     anh == null ? HinhAnhSanPhamService.ANH_MAC_DINH : anh));   // chua co anh -> anh mac dinh
+            if (maHangTheoId.get(id) != null) dong.get(dong.size() - 1).setDanhSachMaHang(maHangTheoId.get(id));
         }
         return new PhanTrang<SanPhamDongDTO>(dong, loc.getTrang(), loc.getKichThuoc(), tongSo);
     }

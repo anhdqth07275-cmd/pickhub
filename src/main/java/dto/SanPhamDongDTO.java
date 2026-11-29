@@ -14,6 +14,7 @@ public class SanPhamDongDTO {
     private long tongTon;
     private long soBienThe;
     private String anhChinh;
+    private java.util.List<String> danhSachMaHang = new java.util.ArrayList<String>();   // ma hang (SKU) cua cac bien the
 
     public SanPhamDongDTO(SanPham sanPham, BigDecimal giaThapNhat, BigDecimal giaCaoNhat, long tongTon, long soBienThe, String anhChinh) {
         this.sanPham = sanPham;
@@ -30,4 +31,6 @@ public class SanPhamDongDTO {
     public long getTongTon() { return tongTon; }
     public long getSoBienThe() { return soBienThe; }
     public String getAnhChinh() { return anhChinh; }
+    public java.util.List<String> getDanhSachMaHang() { return danhSachMaHang; }
+    public void setDanhSachMaHang(java.util.List<String> ds) { this.danhSachMaHang = ds; }
 }

@@ -20,7 +20,7 @@
     <div class="filter-grid">
         <div class="fld fld-wide">
             <label for="f-tuKhoa">Tìm kiếm</label>
-            <input id="f-tuKhoa" type="text" name="tuKhoa" value="<c:out value='${loc.tuKhoa}'/>" placeholder="Tên sản phẩm hoặc mã hàng (SKU)...">
+            <input id="f-tuKhoa" type="text" name="tuKhoa" value="<c:out value='${loc.tuKhoa}'/>" placeholder="Tên sản phẩm, mã sản phẩm hoặc mã hàng (SKU)...">
         </div>
         <div class="fld">
             <label for="f-danhMuc">Danh mục</label>
@@ -132,7 +132,7 @@
 <div class="card table-wrap" style="padding:0">
     <table class="tbl">
         <tr>
-            <th>Sản phẩm</th><th>Thương hiệu / Danh mục</th><th>Giá gốc</th>
+            <th>Sản phẩm</th><th>Mã hàng</th><th>Thương hiệu / Danh mục</th><th>Giá gốc</th>
             <th class="num">Biến thể</th><th class="num">Tồn</th><th>Hiển thị</th><th>Thao tác</th>
         </tr>
         <c:forEach var="d" items="${ketQua.danhSach}">
@@ -150,6 +150,16 @@
                             <div class="slug">${ph:nhan(d.sanPham.loaiSanPham)} · <c:choose><c:when test="${not empty d.sanPham.maVietTat}"><b><c:out value="${d.sanPham.maVietTat}"/></b></c:when><c:otherwise>#${d.sanPham.maSanPham}</c:otherwise></c:choose></div>
                         </div>
                     </div>
+                </td>
+                <td>
+                    <%-- note code nhu nay nhe ban: hien toi da 3 ma hang cua bien the, con lai gom thanh "+N ma khac" (xem du trong Chi tiet) --%>
+                    <c:choose>
+                        <c:when test="${empty d.danhSachMaHang}"><span class="muted">—</span></c:when>
+                        <c:otherwise>
+                            <c:forEach var="mh" items="${d.danhSachMaHang}" end="2"><div style="font-family:monospace;font-size:12px;font-weight:700;white-space:nowrap"><c:out value="${mh}"/></div></c:forEach>
+                            <c:if test="${fn:length(d.danhSachMaHang) > 3}"><div class="muted">+${fn:length(d.danhSachMaHang) - 3} mã khác</div></c:if>
+                        </c:otherwise>
+                    </c:choose>
                 </td>
                 <td>
                     <b>${d.sanPham.thuongHieu.tenThuongHieu}</b>
@@ -192,7 +202,7 @@
             </tr>
         </c:forEach>
         <c:if test="${empty ketQua.danhSach}">
-            <tr><td colspan="7" class="empty">Không có sản phẩm nào phù hợp với điều kiện lọc.</td></tr>
+            <tr><td colspan="8" class="empty">Không có sản phẩm nào phù hợp với điều kiện lọc.</td></tr>
         </c:if>
     </table>
 </div>

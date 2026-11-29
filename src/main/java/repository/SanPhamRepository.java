@@ -30,7 +30,7 @@ public class SanPhamRepository extends BaseRepository<SanPham> {
 
         if (coChu(loc.getTuKhoa())) {
             // tim theo ten san pham HOAC ma hang (SKU) cua bat ky bien the nao
-            hql.append(" and (lower(s.tenSanPham) like :tk or exists (select 1 from ChiTietSanPham c where c.sanPham = s and lower(c.maHang) like :tk))");
+            hql.append(" and (lower(s.tenSanPham) like :tk or lower(s.maVietTat) like :tk or exists (select 1 from ChiTietSanPham c where c.sanPham = s and lower(c.maHang) like :tk))");
             thamSo.add(new Object[]{"tk", "%" + loc.getTuKhoa().trim().toLowerCase() + "%"});
         }
         if (loc.getMaDanhMuc() != null) {
@@ -102,6 +102,16 @@ public class SanPhamRepository extends BaseRepository<SanPham> {
         try (Session s = moSession()) {
             return s.createQuery("select c.sanPham.maSanPham, min(c.giaGoc), max(c.giaGoc), sum(c.soLuongTon), count(c) "
                     + "from ChiTietSanPham c where c.sanPham.maSanPham in (:ids) group by c.sanPham.maSanPham", Object[].class)
+                    .setParameterList("ids", ids).list();
+        }
+    }
+
+    /** Ma hang (SKU) cua cac bien the, sap theo ma hang: {maSanPham, maHang}. Dung hien cot "Ma hang" o danh sach san pham. */
+    public List<Object[]> layMaHangNhieuSanPham(List<Long> ids) {
+        if (ids.isEmpty()) return new ArrayList<Object[]>();
+        try (Session s = moSession()) {
+            return s.createQuery("select c.sanPham.maSanPham, c.maHang from ChiTietSanPham c "
+                    + "where c.sanPham.maSanPham in (:ids) order by c.maHang", Object[].class)
                     .setParameterList("ids", ids).list();
         }
     }
