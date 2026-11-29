@@ -8,6 +8,10 @@
     var bell = document.getElementById('phBell');
     if (!bell) return;
 
+    // chuyen chuong ra <body>: position:fixed luon tinh theo man hinh, khong bi hieu ung/animation cua .main lam lech
+    if (bell.parentNode !== document.body) document.body.appendChild(bell);
+
+
     var btn = document.getElementById('phBellBtn');
     var badge = document.getElementById('phBellBadge');
     var list = document.getElementById('phBellList');
