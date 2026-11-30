@@ -23,48 +23,17 @@
     <%-- note code nhu nay nhe ban: giao dien kinh mo xanh la (sang/toi). Nap SAU admin.css. Xem assets/theme.css va admin-glass.css --%>
     <%@ include file="/WEB-INF/theme-head.jspf" %>
     <link rel="stylesheet" href="${ctx}/assets/admin-glass.css">
-    <link rel="stylesheet" href="${ctx}/assets/thong-bao.css">
-    <%-- Sua chuong thong bao: nen dac (het mo/xuyen thau) + co dinh vi tri. Nap SAU thong-bao.css de thang. --%>
+    <link rel="stylesheet" href="${ctx}/assets/thong-bao.css?v=3">
+    <%-- Chuong thong bao: ep vi tri TREN-PHAI ngang tieu de + hinh vuong bo goc (phong khi trinh duyet/Tomcat con giu thong-bao.css cu).
+         Khi da chac thong-bao.css moi duoc nap thi co the xoa khoi <style> nay. --%>
     <style>
-        /* ===== Vi tri: co dinh 1 toa do duy nhat, ngang hang tieu de trang ===== */
-        .ph-bell { position: fixed !important; top: 20px; right: 28px; z-index: 9999 !important; margin: 0 !important; }
-        .ph-bell-btn { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; position: relative; }
-        .page-title { padding-right: 72px; }           /* tieu de dai khong de len chuong */
-
-        /* ===== Dropdown xo ngay duoi chuong ===== */
-        .ph-bell-pop { position: absolute !important; top: calc(100% + 10px) !important; right: 0 !important; left: auto !important;
-                       z-index: 9999 !important; padding: 0 !important; }
-        .ph-bell-pop::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* cau noi hover, tranh mat dropdown */
-
-        /* ===== Khung danh sach: NEN DAC, khong opacity / backdrop-filter ===== */
-        .ph-bell-menu { width: 380px; max-width: calc(100vw - 32px); opacity: 1 !important;
-                        -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important;
-                        background-color: #ffffff !important; background-image: none !important;
-                        border: 1px solid #d1d5db; border-radius: 14px; overflow: hidden;
-                        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); color: #111827; }
-        .ph-bell-head { background-color: #ffffff !important; border-bottom: 1px solid #e5e7eb; }
-        .ph-bell-list { background-color: #ffffff !important; max-height: 420px; overflow-y: auto; }
-        .ph-bell-empty { padding: 18px 16px; text-align: center; color: #6b7280; }
-
-        /* Dark mode (theme-head.jspf dat data-theme="dark" hoac class "dark" tren <html>/<body>) */
-        html[data-theme="dark"] .ph-bell-menu, html.dark .ph-bell-menu, body.dark .ph-bell-menu,
-        body[data-theme="dark"] .ph-bell-menu, .dark .ph-bell-menu {
-            background-color: #0f2119 !important; border: 1px solid #26493a; color: #e6f4ec; }
-        html[data-theme="dark"] .ph-bell-head, html.dark .ph-bell-head, body.dark .ph-bell-head,
-        body[data-theme="dark"] .ph-bell-head, .dark .ph-bell-head,
-        html[data-theme="dark"] .ph-bell-list, html.dark .ph-bell-list, body.dark .ph-bell-list,
-        body[data-theme="dark"] .ph-bell-list, .dark .ph-bell-list { background-color: #0f2119 !important; border-color: #26493a; }
-        html[data-theme="dark"] .ph-bell-empty, html.dark .ph-bell-empty, body.dark .ph-bell-empty,
-        body[data-theme="dark"] .ph-bell-empty, .dark .ph-bell-empty { color: #8fb3a0; }
-
-        /* ===== Moi dong thong bao: khong cat chu, xuong dong day du ===== */
-        .ph-bell-list > * { white-space: normal; word-break: break-word; line-height: 1.45; }
-        .ph-bell-list .tb-row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-        .ph-bell-list .tb-kenh { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(34,197,94,.18); }
-        .ph-bell-list .tb-ten  { font-weight: 700; }
-        .ph-bell-list .tb-ma   { font-weight: 600; }
-        .ph-bell-list .tb-tien { font-weight: 800; font-size: 15px; color: #16a34a; white-space: nowrap; }
-        .ph-bell-list .tb-gio  { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
+        .ph-bell { position: fixed !important; top: 23px !important; right: 30px !important; bottom: auto !important; left: auto !important; z-index: 9999 !important; }
+        .ph-bell-btn { width: 54px !important; height: 54px !important; border-radius: 16px !important; }
+        .ph-bell-btn svg { width: 26px !important; height: 26px !important; }
+        .ph-bell-pop { top: calc(100% + 10px) !important; bottom: auto !important; right: 0 !important; left: auto !important; width: 380px !important; }
+        .main .page-title { padding-right: 72px; }
+        @media (max-width: 1100px) { .ph-bell { right: 20px !important; } }
+        @media (max-width: 760px) { .ph-bell { top: 10px !important; right: 16px !important; } .ph-bell-btn { width: 46px !important; height: 46px !important; border-radius: 14px !important; } }
     </style>
 </head>
 <body>
