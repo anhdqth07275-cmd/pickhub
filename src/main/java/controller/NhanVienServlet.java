@@ -27,6 +27,13 @@ public class NhanVienServlet extends BaseServlet {
         TaiKhoanDangNhap toi = taiKhoan(req);
         String action = docChuoi(req, "hanhDong");
 
+        if ("them".equals(action)) {
+            // note code nhu nay nhe ban: man hinh them nhan vien; quan ly chi duoc tao NHAN_VIEN nen form se khoa san o vai tro
+            req.setAttribute("laQuanTri", "QUAN_TRI".equals(toi.getVaiTro()));
+            hienThi(req, resp, "nhan-vien-them", "nhan-vien", "Thêm nhân viên");
+            return;
+        }
+
         if ("sua".equals(action)) {
             Long id = docLong(req, "id");
             NhanVien nv = repo.timTheoId(id);
@@ -60,10 +67,15 @@ public class NhanVienServlet extends BaseServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         TaiKhoanDangNhap toi = taiKhoan(req);
         String action = docChuoi(req, "hanhDong");
         String listUrl = "/wp-admin/nhan-vien";
+
+        if ("them".equals(action)) {
+            themNhanVien(req, resp, toi, listUrl);
+            return;
+        }
 
         try {
             Long id = docLong(req, "id");
@@ -120,7 +132,58 @@ public class NhanVienServlet extends BaseServlet {
         }
     }
 
-    private void capNhatThongTin(HttpServletRequest req, NhanVien nv, TaiKhoanDangNhap toi) {
+    /**
+     * Them nhan vien moi (POST hanhDong=them).
+     * - QUAN_TRI: chon NHAN_VIEN hoac QUAN_LY. QUAN_LY: chi tao duoc NHAN_VIEN.
+     * - Khong tao QUAN_TRI qua man hinh nay. Mat khau do nguoi tao nhap, luu dang BCrypt.
+     * - Loi: hien lai form va giu nguyen du lieu da nhap (khong redirect).
+     */
+    private void themNhanVien(HttpServletRequest req, HttpServletResponse resp, TaiKhoanDangNhap toi, String listUrl)
+            throws ServletException, IOException {
+        try {
+            NhanVien nv = new NhanVien();
+            ganThongTinCaNhan(req, nv, null);
+
+            String role = "QUAN_TRI".equals(toi.getVaiTro()) ? docChuoi(req, "vaiTro") : "NHAN_VIEN";
+            kiemTraVaiTro(role);
+            if (!PhanQuyenUtil.duocQuanLyNhanVien(toi.getVaiTro(), role)) {
+                throw new NghiepVuException("Bạn không có quyền tạo tài khoản với vai trò này");
+            }
+            nv.setVaiTro(role);
+
+            String mk = req.getParameter("matKhauMoi");
+            String xacNhan = req.getParameter("xacNhanMatKhau");
+            kiemTraMatKhau(mk);
+            if (xacNhan == null || !mk.equals(xacNhan)) {
+                throw new NghiepVuException("Mật khẩu xác nhận không khớp");
+            }
+            nv.setMatKhauMaHoa(MatKhauUtil.bam(mk));
+
+            // Tai khoan do quan tri / quan ly tao nen coi nhu da xac thuc, dang nhap duoc ngay
+            nv.setTrangThai("HOAT_DONG");
+            nv.setNgayXacThucThuDienTu(LocalDateTime.now());
+            nv.setSoLanDangNhapSai(0);
+            nv.setMaNguoiTao(toi.getId());
+
+            repo.luu(nv);
+            chuyenHuong(req, resp, listUrl, "Đã thêm nhân viên " + nv.getHoTen());
+        } catch (NghiepVuException e) {
+            hienFormThemLoi(req, resp, toi, e.getMessage());
+        } catch (Exception e) {
+            hienFormThemLoi(req, resp, toi, "Dữ liệu không hợp lệ hoặc email/số điện thoại đã tồn tại");
+        }
+    }
+
+    private void hienFormThemLoi(HttpServletRequest req, HttpServletResponse resp, TaiKhoanDangNhap toi, String loi)
+            throws ServletException, IOException {
+        req.setAttribute("flashLoai", "loi");
+        req.setAttribute("flashNoiDung", loi);
+        req.setAttribute("laQuanTri", "QUAN_TRI".equals(toi.getVaiTro()));
+        hienThi(req, resp, "nhan-vien-them", "nhan-vien", "Thêm nhân viên");
+    }
+
+    /** Doc + kiem tra ho ten, email, SDT, ngay sinh roi gan vao nv. idLoaiTru = id dang sua (them moi thi null). */
+    private void ganThongTinCaNhan(HttpServletRequest req, NhanVien nv, Long idLoaiTru) {
         String hoTen = docChuoi(req, "hoTen");
         if (hoTen.length() < 2 || hoTen.length() > 100) {
             throw new NghiepVuException("Họ tên phải từ 2 đến 100 ký tự");
@@ -133,25 +196,32 @@ public class NhanVienServlet extends BaseServlet {
         String sdt = docChuoi(req, "soDienThoai");
         if (!sdt.matches("^[0-9]{9,15}$")) throw new NghiepVuException("Số điện thoại không hợp lệ");
 
-        if (repo.daTonTai("thuDienTu", email, nv.getMaNhanVien())) {
+        if (repo.daTonTai("thuDienTu", email, idLoaiTru)) {
             throw new NghiepVuException("Email đã được sử dụng");
         }
-        if (repo.daTonTai("soDienThoai", sdt, nv.getMaNhanVien())) {
+        if (repo.daTonTai("soDienThoai", sdt, idLoaiTru)) {
             throw new NghiepVuException("Số điện thoại đã được sử dụng");
+        }
+
+        LocalDate ngaySinh = null;
+        String ns = docChuoi(req, "ngaySinh");
+        if (!ns.isEmpty()) {
+            try {
+                ngaySinh = LocalDate.parse(ns);
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new NghiepVuException("Ngày sinh không hợp lệ");
+            }
+            if (ngaySinh.isAfter(LocalDate.now())) throw new NghiepVuException("Ngày sinh không được ở tương lai");
         }
 
         nv.setHoTen(hoTen);
         nv.setThuDienTu(email);
         nv.setSoDienThoai(sdt);
+        nv.setNgaySinh(ngaySinh);
+    }
 
-        String ngaySinh = docChuoi(req, "ngaySinh");
-        if (ngaySinh.isEmpty()) {
-            nv.setNgaySinh(null);
-        } else {
-            LocalDate ns = LocalDate.parse(ngaySinh);
-            if (ns.isAfter(LocalDate.now())) throw new NghiepVuException("Ngày sinh không được ở tương lai");
-            nv.setNgaySinh(ns);
-        }
+    private void capNhatThongTin(HttpServletRequest req, NhanVien nv, TaiKhoanDangNhap toi) {
+        ganThongTinCaNhan(req, nv, nv.getMaNhanVien());
 
         if ("QUAN_TRI".equals(toi.getVaiTro())) {
             // Tai khoan QUAN_TRI khac: giu nguyen vai tro (form khong cho doi), khong the ha quyen o day.

@@ -11,6 +11,7 @@
         </c:forTokens>
     </select>
     <button class="btn" type="submit">Lọc</button>
+    <a class="btn lime nv-add" href="${ctx}/wp-admin/nhan-vien?hanhDong=them">+ Thêm nhân viên</a>
 </form>
 
 <div class="card table-wrap" style="padding:0">
