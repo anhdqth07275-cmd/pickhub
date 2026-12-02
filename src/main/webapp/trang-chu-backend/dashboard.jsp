@@ -1,12 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/trang-chu-backend/layout/header.jspf" %>
-<%-- note code nhu nay nhe ban: nut chuyen nhanh sang man hinh ban hang tai quay (/pos). Quan ly va quan tri deu vao duoc /pos --%>
-<div class="page-actions">
-    <span class="muted"></span>
-    <div class="btn-group">
-        <a class="btn lime" href="${ctx}/pos">Chuyển sang giao diện bán hàng (POS)</a>
-    </div>
-</div>
 <%-- note code nhu nay nhe ban: the so co dong nho tang truong, loai = up (xanh) / down (do) / flat (xam) --%>
 <div class="grid-4">
     <div class="card stat">

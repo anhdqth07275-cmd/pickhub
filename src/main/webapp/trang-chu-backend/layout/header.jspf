@@ -44,9 +44,10 @@
         <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         Dashboard</a>
 
-<%--    <a class="nav-item ${menu == 'tai-quay' ? 'active' : ''}" href="${ctx}/wp-admin/ban-hang-tai-quay">--%>
-<%--        <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>--%>
-<%--        Bán hàng tại quầy <span class="soon-tag">Sắp ra mắt</span></a>--%>
+<%-- note code nhu nay nhe ban: bam vao day -> BanHangTaiQuayServlet nap session "nhanVien" roi chuyen sang man hinh POS (/pos) --%>
+    <a class="nav-item" href="${ctx}/wp-admin/ban-hang-tai-quay">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        Bán hàng tại quầy (POS)</a>
 
     <details class="nav-group" ${moNhomSP ? 'open' : ''}>
         <summary>
