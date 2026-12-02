@@ -19,7 +19,10 @@ public class MauSac extends BaseEntity {
 
     private String tenMauSac;
 
-    /** Ma viet tat cua mau dung trong ma hang, VD BK = Den (unique, co the NULL voi mau cu chua cap nhat). */
+    /** Ma mau Hex dang #RRGGBB (VD #000000 = Den). Dung de hien thi swatch va ghep vao ma hang. */
+    private String maHex;
+
+    /** CU: ma viet tat (BK, RD...). Giu lai trong DB cho ma hang cu, code moi khong dung nua. */
     private String maVietTat;
 
     private String trangThai;

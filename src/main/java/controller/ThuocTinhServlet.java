@@ -43,11 +43,11 @@ public class ThuocTinhServlet extends BaseServlet {
         String duongDan = "/wp-admin/thuoc-tinh?loai=" + loai;
         try {
             if ("them".equals(docChuoi(req, "hanhDong"))) {
-                them(loai, docChuoi(req, "giaTri"), docChuoi(req, "maVietTat"));
+                them(loai, docChuoi(req, "giaTri"), docChuoi(req, "maHex"));
                 chuyenHuong(req, resp, duongDan, "Đã thêm " + tenThuocTinh(loai).toLowerCase());
-            } else if ("capNhatMa".equals(docChuoi(req, "hanhDong"))) {
-                capNhatMaMau(docLong(req, "id"), docChuoi(req, "maVietTat"));
-                chuyenHuong(req, resp, duongDan, "Đã cập nhật mã viết tắt của màu");
+            } else if ("capNhatMau".equals(docChuoi(req, "hanhDong"))) {
+                capNhatMaHex(docLong(req, "id"), docChuoi(req, "maHex"));
+                chuyenHuong(req, resp, duongDan, "Đã cập nhật mã màu");
             } else {
                 doiTrangThai(loai, docLong(req, "id"));
                 chuyenHuong(req, resp, duongDan, "Đã cập nhật trạng thái");
@@ -90,13 +90,13 @@ public class ThuocTinhServlet extends BaseServlet {
                 break;
             default:
                 for (MauSac m : mauSacRepo.layTatCa())
-                    ds.add(new ThuocTinhDTO(m.getMaMauSac(), m.getTenMauSac(), m.getTrangThai(), m.getNgayTao()).voiMaVietTat(m.getMaVietTat()));
+                    ds.add(new ThuocTinhDTO(m.getMaMauSac(), m.getTenMauSac(), m.getTrangThai(), m.getNgayTao()).voiMaHex(m.getMaHex()));
         }
         return ds;
     }
 
     // note code nhu nay nhe ban: validate theo CHECK / UNIQUE trong SQL (ten khong trung, so do > 0 va khong trung)
-    private void them(String loai, String giaTri, String maVietTat) {
+    private void them(String loai, String giaTri, String maHex) {
         if (giaTri.isEmpty()) throw new NghiepVuException("Vui lòng nhập giá trị");
         switch (loai) {
             case "chat-lieu": {
@@ -135,12 +135,12 @@ public class ThuocTinhServlet extends BaseServlet {
             default: {
                 if (giaTri.length() > 50) throw new NghiepVuException("Tên màu tối đa 50 ký tự");
                 if (mauSacRepo.daTonTai("tenMauSac", giaTri, null)) throw new NghiepVuException("Màu sắc đã tồn tại");
-                // note code nhu nay nhe ban: moi mau MOI bat buoc co ma viet tat (BK, RD...) de he thong tu sinh ma hang
-                String ma = MaHangUtil.kiemTraMaMau(maVietTat);
-                if (mauSacRepo.daTonTai("maVietTat", ma, null)) throw new NghiepVuException("Mã viết tắt \"" + ma + "\" đã được màu khác dùng");
+                // note code nhu nay nhe ban: moi mau MOI bat buoc co ma Hex #RRGGBB (vua de hien swatch, vua la phan "mau" trong ma hang)
+                String hex = MaHangUtil.kiemTraMaHex(maHex);
+                if (mauSacRepo.daTonTai("maHex", hex, null)) throw new NghiepVuException("Mã màu " + hex + " đã được màu khác dùng");
                 MauSac m = new MauSac();
                 m.setTenMauSac(giaTri);
-                m.setMaVietTat(ma);
+                m.setMaHex(hex);
                 m.setTrangThai("HOAT_DONG");
                 mauSacRepo.luu(m);
             }
@@ -148,13 +148,14 @@ public class ThuocTinhServlet extends BaseServlet {
     }
 
     // note code nhu nay nhe ban: sua ma viet tat chi anh huong bien the TAO MOI sau nay, ma hang cu giu nguyen
-    private void capNhatMaMau(Long id, String maVietTat) {
+    // note code nhu nay nhe ban: sua ma Hex chi anh huong bien the TAO MOI / DOI MAU sau nay, ma hang cu giu nguyen
+    private void capNhatMaHex(Long id, String maHex) {
         if (id == null) throw new NghiepVuException("Thiếu mã màu");
         MauSac m = mauSacRepo.timTheoId(id);
         if (m == null) throw new NghiepVuException("Không tìm thấy màu sắc");
-        String ma = MaHangUtil.kiemTraMaMau(maVietTat);
-        if (mauSacRepo.daTonTai("maVietTat", ma, id)) throw new NghiepVuException("Mã viết tắt \"" + ma + "\" đã được màu khác dùng");
-        m.setMaVietTat(ma);
+        String hex = MaHangUtil.kiemTraMaHex(maHex);
+        if (mauSacRepo.daTonTai("maHex", hex, id)) throw new NghiepVuException("Mã màu " + hex + " đã được màu khác dùng");
+        m.setMaHex(hex);
         mauSacRepo.capNhat(m);
     }
 

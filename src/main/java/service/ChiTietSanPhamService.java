@@ -46,11 +46,10 @@ public class ChiTietSanPhamService {
         SanPham sp = sanPhamRepo.timTheoId(maSanPham);
         if (sp == null) throw new NghiepVuException("Không tìm thấy sản phẩm");
 
-        // ---- 2. ma hang (SKU) khong con go tay: he thong tu sinh o buoc 5 theo quy uoc [Ma SP]-[Mau]-[KL]G-[Chu vi] ----
+        // ---- 2. ma hang (SKU) khong con go tay: he thong tu sinh o buoc 5 theo quy uoc [Ma SP]-[Ma mau Hex]-[KL]G-[Chu vi] ----
         if (sp.getMaVietTat() == null || sp.getMaVietTat().trim().isEmpty()) {
-            throw new NghiepVuException("Sản phẩm chưa có mã sản phẩm. Vào \"Sửa sản phẩm\" nhập mã (VD: JOL-PER) rồi thêm biến thể");
+            throw new NghiepVuException("Sản phẩm chưa có mã sản phẩm. Hãy mở \"Sửa sản phẩm\" rồi bấm Lưu để hệ thống cấp mã, sau đó thêm biến thể");
         }
-
         // ---- 3. thuoc tinh (neu chon) phai ton tai va dang HOAT_DONG ----
         MauSac mau = maMau == null ? null : mauSacRepo.timTheoId(maMau);
         KhoiLuong kl = maKhoiLuong == null ? null : khoiLuongRepo.timTheoId(maKhoiLuong);
@@ -108,10 +107,11 @@ public class ChiTietSanPhamService {
         if (giuMaCu) {
             maHang = ct.getMaHang();
         } else {
-            if (mau != null && (mau.getMaVietTat() == null || mau.getMaVietTat().trim().isEmpty())) {
-                throw new NghiepVuException("Màu \"" + mau.getTenMauSac() + "\" chưa có mã viết tắt. Vào Thuộc tính sản phẩm > Màu sắc để nhập (VD: Đen = BK)");
+            // note code nhu nay nhe ban: phan "mau" cua ma hang la ma Hex bo dau # (VD #0000FF -> 0000FF); mau chua co hex thi chan, bat vao Thuoc tinh nhap
+            if (mau != null && (mau.getMaHex() == null || mau.getMaHex().trim().isEmpty())) {
+                throw new NghiepVuException("Màu \"" + mau.getTenMauSac() + "\" chưa có mã Hex. Vào Thuộc tính sản phẩm > Màu sắc để nhập (VD: #000000)");
             }
-            maHang = MaHangUtil.sinhMaHang(sp.getMaVietTat(), mau == null ? null : mau.getMaVietTat(),
+            maHang = MaHangUtil.sinhMaHang(sp.getMaVietTat(), mau == null ? null : MaHangUtil.hexDeSinhMa(mau.getMaHex()),
                     kl == null ? null : kl.getKhoiLuongGram(), cv == null ? null : cv.getChuViInch());
         }
         if (repo.trungMaHang(maHang, id)) {

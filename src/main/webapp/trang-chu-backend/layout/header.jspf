@@ -23,9 +23,12 @@
     <%-- note code nhu nay nhe ban: giao dien kinh mo xanh la (sang/toi). Nap SAU admin.css. Xem assets/theme.css va admin-glass.css --%>
     <%@ include file="/WEB-INF/theme-head.jspf" %>
     <link rel="stylesheet" href="${ctx}/assets/admin-glass.css">
-    <link rel="stylesheet" href="${ctx}/assets/thong-bao.css?v=3">
+    <link rel="stylesheet" href="${ctx}/assets/phan-hoi.css">
+    <script src="${ctx}/assets/phan-hoi.js" defer></script>
     <%-- Chuong thong bao: ep vi tri TREN-PHAI ngang tieu de + hinh vuong bo goc (phong khi trinh duyet/Tomcat con giu thong-bao.css cu).
          Khi da chac thong-bao.css moi duoc nap thi co the xoa khoi <style> nay. --%>
+    <%-- note code nhu nay nhe ban: BAT BUOC nap thong-bao.css (style cua chuong + dropdown thong bao). Thieu dong nay thi dropdown mat nen, mat bo cuc luoi, chu dinh vao nhau --%>
+    <link rel="stylesheet" href="${ctx}/assets/thong-bao.css">
     <style>
         .ph-bell { position: fixed !important; top: 23px !important; right: 30px !important; bottom: auto !important; left: auto !important; z-index: 9999 !important; }
         .ph-bell-btn { width: 54px !important; height: 54px !important; border-radius: 16px !important; }
@@ -128,8 +131,9 @@
 
 <main class="main">
     <h1 class="page-title">${tieuDe}</h1>
+    <%-- note code nhu nay nhe ban: thong bao flash khong con la khung .alert co dinh trong trang nua; the an nay duoc phan-hoi.js doc ra roi hien TOAST goc tren-phai (ok = xanh, loi = do) --%>
     <c:if test="${not empty flashNoiDung}">
-        <div class="alert ${flashLoai}"><c:out value="${flashNoiDung}"/></div>
+    <div class="ph-flash" data-loai="${flashLoai}" hidden><c:out value="${flashNoiDung}"/></div>
     </c:if>
 
     <%-- note code nhu nay nhe ban: thanh tim kiem toan cuc, co mat o moi trang backend. Ctrl + K de focus (script o footer.jspf) --%>

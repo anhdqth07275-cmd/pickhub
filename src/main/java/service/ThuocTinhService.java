@@ -38,7 +38,7 @@ public class ThuocTinhService {
         List<ThuocTinhDTO> kq = new ArrayList<ThuocTinhDTO>();
         switch (loai) {
             case MAU_SAC:
-                for (MauSac x : mauRepo.layTatCa()) kq.add(new ThuocTinhDTO(x.getMaMauSac(), x.getTenMauSac(), x.getTenMauSac(), x.getTrangThai(), x.getNgayTao()).voiMaVietTat(x.getMaVietTat()));
+                for (MauSac x : mauRepo.layTatCa()) kq.add(new ThuocTinhDTO(x.getMaMauSac(), x.getTenMauSac(), x.getTenMauSac(), x.getTrangThai(), x.getNgayTao()).voiMaHex(x.getMaHex()));
                 break;
             case CHAT_LIEU:
                 for (ChatLieu x : chatLieuRepo.layTatCa()) kq.add(new ThuocTinhDTO(x.getMaChatLieu(), x.getTenChatLieu(), x.getTenChatLieu(), x.getTrangThai(), x.getNgayTao()));
