@@ -28,6 +28,10 @@
         <div class="phai">
             <span id="dong-ho"></span>
             <span>👤 <b><c:out value="${sessionScope.nhanVien.hoTen}"/></b></span>
+            <%-- note code nhu nay nhe ban: chi hien khi vao POS tu trang Quan ly (co session taiKhoan) va khong phai NHAN_VIEN --%>
+            <c:if test="${not empty sessionScope.taiKhoan && sessionScope.taiKhoan.vaiTro != 'NHAN_VIEN'}">
+                <a href="${ctx}/wp-admin">← Về trang Quản lý</a>
+            </c:if>
             <a href="${ctx}/pos/hoa-don" target="_blank">Hóa đơn đã bán</a>
             <a href="${ctx}/dang-xuat">Đăng xuất</a>
         </div>
