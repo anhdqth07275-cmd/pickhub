@@ -345,15 +345,12 @@ public class BaoCaoService {
                 + "CASE WHEN" + DK_DT + "THEN 1 ELSE 0 END AS ghiNhan "
                 + "FROM dbo.HoaDon hd JOIN dbo.KhachHang kh ON kh.maKhachHang = hd.maKhachHang "
                 + "LEFT JOIN dbo.NhanVien nv ON nv.maNhanVien = hd.maNhanVienXacNhan "
-<<<<<<< HEAD
                 + "WHERE hd.trangThai NOT IN ('GIO_HANG','CHO_THANH_TOAN') AND ("
                 + "(hd.ngayDatHang >= :tu AND hd.ngayDatHang < :den) "
                 + "OR (hd.ngayGiaoThanhCong >= :tu AND hd.ngayGiaoThanhCong < :den) "
                 + "OR (hd.ngayHuy >= :tu AND hd.ngayHuy < :den))" + dkKenh(kenh)
                 + " ORDER BY hd.ngayDatHang DESC", tham(tu, den, kenh))) {
-=======
-                + loc + " ORDER BY hd.ngayDatHang DESC", p)) {
->>>>>>> fd316642528003fa5e5a5b0a5277beb73c31c606
+
             LocalDateTime ngay = thoiGian(r[2]);
 
             // phuongThuc: 1 hinh thuc -> ten gon; >= 2 hinh thuc -> "Tien mat: 10.000.000d + Chuyen khoan: 12.250.000d"
