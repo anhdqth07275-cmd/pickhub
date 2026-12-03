@@ -1,10 +1,12 @@
 package service;
 
 import dto.DanhMucNodeDTO;
+import dto.PhanTrang;
 import entity.DanhMuc;
 import exception.NghiepVuException;
 import repository.DanhMucRepository;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +17,59 @@ import java.util.List;
 public class DanhMucService {
 
     private final DanhMucRepository repo = new DanhMucRepository();
+
+    // ---------------- DANH SACH DANG CAY (man hinh quan ly danh muc) ----------------
+
+    /**
+     * Danh sach hien thi theo thu tu CAY: danh muc cha, ngay duoi la cac danh muc con cua no (khong tach cha len tren, con xuong duoi).
+     * note code nhu nay nhe ban: luat tim kiem
+     *   - tim ten CHA   -> hien cha + TAT CA con cua no
+     *   - tim ten CON   -> hien con + cha cua no (de biet con thuoc cha nao)
+     *   - loc trang thai -> chi hien dong dung trang thai; cha khac trang thai van hien neu con cua no khop (lam moc)
+     * Tim kiem khong phan biet hoa thuong va khong phan biet dau (go "vot" van ra "Vợt").
+     */
+    public PhanTrang<DanhMuc> timKiemDangCay(String tuKhoa, String trangThai, int trang, int kichThuoc) {
+        String tk = boDau(tuKhoa);
+        boolean coTuKhoa = !tk.isEmpty();
+        boolean coTrangThai = trangThai != null && !trangThai.trim().isEmpty();
+
+        List<DanhMuc> tatCa = repo.layTatCa();          // da sap theo maDanhMuc tang dan
+        List<DanhMuc> ketQua = new ArrayList<DanhMuc>();
+
+        for (DanhMuc goc : tatCa) {
+            if (goc.getDanhMucCha() != null) continue;   // chi lay goc lam moc, con se duoc gom ben duoi
+
+            boolean gocKhopTen = !coTuKhoa || boDau(goc.getTenDanhMuc()).contains(tk);
+            boolean gocKhop = gocKhopTen && (!coTrangThai || goc.getTrangThai().equals(trangThai));
+
+            List<DanhMuc> conHienThi = new ArrayList<DanhMuc>();
+            for (DanhMuc con : tatCa) {
+                if (con.getDanhMucCha() == null || !con.getDanhMucCha().getMaDanhMuc().equals(goc.getMaDanhMuc())) continue;
+                boolean conKhopTrangThai = !coTrangThai || con.getTrangThai().equals(trangThai);
+                boolean conKhopTen = !coTuKhoa || boDau(con.getTenDanhMuc()).contains(tk);
+                // note code nhu nay nhe ban: cha khop ten thi lay het con (theo trang thai); con tu khop ten thi cung lay
+                if (conKhopTrangThai && (conKhopTen || (coTuKhoa && gocKhopTen))) conHienThi.add(con);
+            }
+
+            if (gocKhop || !conHienThi.isEmpty()) {
+                ketQua.add(goc);               // cha truoc
+                ketQua.addAll(conHienThi);     // con ngay duoi cha
+            }
+        }
+
+        // phan trang thu cong tren danh sach da xep cay
+        int tong = ketQua.size();
+        int tu = Math.min((Math.max(trang, 1) - 1) * kichThuoc, tong);
+        int den = Math.min(tu + kichThuoc, tong);
+        return new PhanTrang<DanhMuc>(new ArrayList<DanhMuc>(ketQua.subList(tu, den)), Math.max(trang, 1), kichThuoc, tong);
+    }
+
+    /** Bo dau tieng Viet + chu thuong de so sanh tu khoa (Vợt -> vot, Đen -> den). */
+    private static String boDau(String s) {
+        if (s == null) return "";
+        String t = Normalizer.normalize(s.trim().toLowerCase(), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return t.replace('đ', 'd');
+    }
 
     // ---------------- DU LIEU CHO MODULE KHAC ----------------
 

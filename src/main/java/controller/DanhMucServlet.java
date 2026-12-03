@@ -1,6 +1,5 @@
 package controller;
 
-import dto.BoLoc;
 import entity.DanhMuc;
 import exception.NghiepVuException;
 import jakarta.servlet.ServletException;
@@ -37,15 +36,8 @@ public class DanhMucServlet extends BaseServlet {
             hienForm(req, resp, dm == null ? new DanhMuc() : dm);
             return;
         }
-        BoLoc loc = new BoLoc()
-                .cotTim("tenDanhMuc")
-                .tuKhoa(docChuoi(req, "tuKhoa"))
-                .cotTrangThai("trangThai")
-                .trangThai(docChuoi(req, "trangThai"))
-                .sapXep("x.maDanhMuc asc")
-                .trang(docSo(req, "trang", 1))
-                .kichThuoc(20);
-        req.setAttribute("pt", repo.timKiem(loc));
+        // note code nhu nay nhe ban: danh sach xep theo CAY (cha -> con ngay duoi), tim cha ra ca con, tim con ra ca cha (xem DanhMucService.timKiemDangCay)
+        req.setAttribute("pt", service.timKiemDangCay(docChuoi(req, "tuKhoa"), docChuoi(req, "trangThai"), docSo(req, "trang", 1), 50));
         req.setAttribute("duongDan", "/wp-admin/danh-muc");
         hienThi(req, resp, "san-pham/danh-muc", "danh-muc", "Danh mục");
     }
