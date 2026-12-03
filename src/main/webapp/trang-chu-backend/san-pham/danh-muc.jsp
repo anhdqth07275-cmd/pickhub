@@ -8,7 +8,7 @@
     </div>
 </c:if>
 <form class="toolbar" method="get" action="${ctx}/wp-admin/danh-muc">
-    <input class="grow" type="text" name="tuKhoa" value="<c:out value='${param.tuKhoa}'/>" placeholder="Tìm tên danh mục...">
+    <input class="grow" type="text" name="tuKhoa" value="<c:out value='${param.tuKhoa}'/>" placeholder="Tìm tên danh mục (tìm cha ra cả con, tìm con ra cả cha)...">
     <select name="trangThai">
         <option value="">Mọi trạng thái</option>
         <option value="HOAT_DONG" ${param.trangThai == 'HOAT_DONG' ? 'selected' : ''}>Hoạt động</option>
@@ -21,7 +21,13 @@
         <tr><th>Tên danh mục</th><th>Danh mục cha</th><th>Mô tả</th><th>Trạng thái</th><th>Thao tác</th></tr>
         <c:forEach items="${pt.danhSach}" var="d">
             <tr>
-                <td><b>${empty d.danhMucCha ? '' : '↳ '}${d.tenDanhMuc}</b></td>
+                <%-- note code nhu nay nhe ban: danh muc con thut vao + gach noi de nhin la con cua dong cha ngay tren; cha in dam, con in thuong --%>
+                <td style="${empty d.danhMucCha ? '' : 'padding-left:32px'}">
+                    <c:choose>
+                        <c:when test="${empty d.danhMucCha}"><b>${d.tenDanhMuc}</b></c:when>
+                        <c:otherwise><span class="muted">└─</span> ${d.tenDanhMuc}</c:otherwise>
+                    </c:choose>
+                </td>
                 <td>${empty d.danhMucCha ? '—' : d.danhMucCha.tenDanhMuc}</td>
                 <td class="muted">${d.moTa}</td>
                 <td><span class="badge ${d.trangThai}">${ph:nhan(d.trangThai)}</span></td>
