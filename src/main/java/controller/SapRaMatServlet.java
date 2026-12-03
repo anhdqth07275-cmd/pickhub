@@ -8,10 +8,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * Cac chuc nang chua lam: Dat san va Ban hang tai quay -> hien trang "Sap ra mat".
- * Khi lam that: tach thanh servlet rieng va xoa dong mapping tuong ung o day.
+ * Chuc nang chua lam: Dat san -> hien trang "Sap ra mat".
+ * (Ban hang tai quay da tach sang BanHangTaiQuayServlet.)
  */
-@WebServlet({"/wp-admin/dat-san", "/wp-admin/ban-hang-tai-quay"})
+@WebServlet("/wp-admin/dat-san")
 public class SapRaMatServlet extends BaseServlet {
 
     @Override

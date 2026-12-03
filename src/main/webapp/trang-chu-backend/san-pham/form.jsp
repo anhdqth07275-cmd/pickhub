@@ -6,7 +6,6 @@
 
 <%-- note code nhu nay nhe ban: moi o lay gia tri 1 trong 2 nguon: param (khi vua luu loi) hoac sanPham (khi mo form sua) --%>
 <c:set var="vTen" value="${giuDuLieu ? param.tenSanPham : sanPham.tenSanPham}"/>
-<c:set var="vMa" value="${giuDuLieu ? param.maVietTat : sanPham.maVietTat}"/>
 <c:set var="vLoai" value="${giuDuLieu ? param.loaiSanPham : sanPham.loaiSanPham}"/>
 <c:set var="vDanhMuc" value="${giuDuLieu ? param.maDanhMuc : sanPham.danhMuc.maDanhMuc}"/>
 <c:set var="vThuongHieu" value="${giuDuLieu ? param.maThuongHieu : sanPham.thuongHieu.maThuongHieu}"/>
@@ -20,9 +19,11 @@
 
 <a class="back" href="${ctx}/wp-admin/san-pham">← Danh sách sản phẩm</a>
 
-<form method="post" action="${ctx}/wp-admin/san-pham">
+<%-- note code nhu nay nhe ban: data-confirm -> phan-hoi.js hien hop thoai "Ban co chac chan..." SAU khi trinh duyet validate xong; chi them moi moi hoi --%>
+<form method="post" action="${ctx}/wp-admin/san-pham"
+      <c:if test="${empty sanPham}">data-confirm="Bạn có chắc chắn muốn tạo sản phẩm này không?"</c:if>>
+    <%-- note code nhu nay nhe ban: BAT BUOC co 2 o an nay. Thieu hanhDong thi SanPhamServlet.doPost roi vao nhanh else -> sendError(400) (trang "Etat HTTP 400"). id rong = them moi, co so = sua --%>
     <input type="hidden" name="hanhDong" value="luu">
-    <%-- id rong = them moi, co so = sua (SanPhamService.luu dua vao day de phan biet) --%>
     <input type="hidden" name="id" value="${sanPham.maSanPham}">
 
     <div class="form-layout">
@@ -37,9 +38,16 @@
                         <p class="hint">Tối đa 200 ký tự. Đường dẫn (slug) được tự tạo từ tên và không được trùng với sản phẩm khác.</p>
                     </div>
                     <div class="fld">
-                        <label for="maVietTat">Mã sản phẩm <span class="req">*</span></label>
-                        <input id="maVietTat" type="text" name="maVietTat" maxlength="30" required style="text-transform:uppercase" value="<c:out value='${vMa}'/>" placeholder="VD: JOL-PER">
-                        <p class="hint">Chữ không dấu, số, dấu gạch ngang; không được trùng. Mã hàng của các biến thể được tự sinh từ mã này, vd <b>JOL-PER</b>-BK-240G-4375. Đổi mã sau này <b>không</b> làm đổi mã hàng của biến thể đã có.</p>
+                        <label for="maVietTat">Mã sản phẩm <small>(tự sinh)</small></label>
+                        <%-- note code nhu nay nhe ban: o nay readonly va KHONG co name nen khong gui len server; ma that do SanPhamService cap luc luu --%>
+                        <input id="maVietTat" type="text" readonly tabindex="-1" style="font-family:monospace;font-weight:700"
+                               value="<c:out value='${empty sanPham.maVietTat ? maDuKien : sanPham.maVietTat}'/>" placeholder="Tự sinh khi lưu">
+                        <p class="hint">
+                            <c:choose>
+                                <c:when test="${empty sanPham}">Hệ thống tự cấp mã dạng SP0001, SP0002... khi bạn bấm lưu (mã hiện ra là dự kiến).</c:when>
+                                <c:otherwise>Mã không đổi được. Mã hàng của các biến thể được ghép từ mã này, vd <b><c:out value="${sanPham.maVietTat}"/></b>-0000FF-225G-4125.</c:otherwise>
+                            </c:choose>
+                        </p>
                     </div>
                     <div class="form-2col">
                         <div class="fld">

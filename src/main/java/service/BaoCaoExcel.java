@@ -200,6 +200,17 @@ public class BaoCaoExcel {
                 new Object[]{"Tổng cộng", dt, don, ty});
     }
 
+    private int bangDanhMuc(Sheet s, int r, Map<String, Object> d) {
+        List<Object[]> rows = new ArrayList<>();
+        long sl = 0; BigDecimal dt = BigDecimal.ZERO, ty = BigDecimal.ZERO;
+        for (Map<String, Object> x : ds(d, "coCauDanhMuc")) {
+            rows.add(new Object[]{x.get("ten"), x.get("doanhThu"), x.get("soLuong"), x.get("tyTrong")});
+            sl += ((Number) x.get("soLuong")).longValue(); dt = dt.add(bd(x.get("doanhThu"))); ty = ty.add(bd(x.get("tyTrong")));
+        }
+        return bang(s, r, new String[]{"Danh mục sản phẩm", "Doanh thu (chưa trừ phiếu giảm giá)", "Số lượng bán", "Tỷ trọng doanh thu"}, "TMNP", rows,
+                new Object[]{"Tổng cộng", dt, sl, ty});
+    }
+
     private int bangTrangThai(Sheet s, int r, Map<String, Object> d) {
         List<Object[]> rows = new ArrayList<>();
         for (Map<String, Object> x : ds(d, "coCauTrangThai")) {
@@ -212,21 +223,21 @@ public class BaoCaoExcel {
 
     private int bangThoiGian(Sheet s, int r, Map<String, Object> d) {
         List<Object[]> rows = new ArrayList<>();
-        long don = 0; BigDecimal dt = BigDecimal.ZERO, ln = BigDecimal.ZERO;
+        long don = 0; BigDecimal dt = BigDecimal.ZERO;
         for (Map<String, Object> x : ds(d, "chuoi")) {
-            rows.add(new Object[]{x.get("nhan"), x.get("doanhThu"), x.get("soDon"), x.get("aov"), x.get("loiNhuan")});
-            don += ((Number) x.get("soDon")).longValue(); dt = dt.add(bd(x.get("doanhThu"))); ln = ln.add(bd(x.get("loiNhuan")));
+            rows.add(new Object[]{x.get("nhan"), x.get("doanhThu"), x.get("soDon"), x.get("aov")});
+            don += ((Number) x.get("soDon")).longValue(); dt = dt.add(bd(x.get("doanhThu")));
         }
         BigDecimal aov = don == 0 ? BigDecimal.ZERO : dt.divide(BigDecimal.valueOf(don), 0, java.math.RoundingMode.HALF_UP);
         String cot = (Boolean) d.get("theoThang") ? "Tháng" : "Ngày";
-        return bang(s, r, new String[]{cot, "Doanh thu thuần", "Số đơn thành công", "AOV", "Lợi nhuận gộp ước tính"}, "TMNMM", rows,
-                new Object[]{"Tổng cộng", dt, don, aov, ln});
+        return bang(s, r, new String[]{cot, "Doanh thu thuần", "Số đơn thành công", "AOV"}, "TMNM", rows,
+                new Object[]{"Tổng cộng", dt, don, aov});
     }
 
     // ------------------------------------------------------------ SHEET 1
     private void sheetTongQuan(Map<String, Object> d) {
         Sheet s = wb.createSheet("1. Tổng quan kinh doanh");
-        int cot = 5;
+        int cot = 4;
         int r = tieuDe(s, 0, "PICKHUB – BÁO CÁO KINH DOANH", cot);
         r++;
         Object[][] info = {
@@ -251,9 +262,6 @@ public class BaoCaoExcel {
                 {"Tổng doanh thu thuần", k.get("doanhThu"), "Tổng tongTien đơn hoàn thành (đã trừ phiếu giảm giá)", "TMT"},
                 {"Số đơn hàng thành công", k.get("soDon"), "Tính theo ngày giao thành công", "TNT"},
                 {"Giá trị đơn hàng trung bình (AOV)", k.get("aov"), "Doanh thu thuần / số đơn thành công", "TMT"},
-                {"Giá vốn hàng bán (ước tính)", k.get("giaVon"), "Chưa có giá nhập: 70% thành tiền bán", "TMT"},
-                {"Tổng lợi nhuận gộp ước tính", k.get("loiNhuan"), "Doanh thu thuần - giá vốn", "TMT"},
-                {"Biên lợi nhuận", k.get("bienLoiNhuan"), "Lợi nhuận gộp / doanh thu thuần x 100", "TPT"},
                 {"Số đơn hàng bị hủy", k.get("soDonHuy"), "Tính theo ngày hủy", "TNT"},
                 {"Số đơn hàng hoàn trả", "Chưa hỗ trợ", "CSDL chưa có trạng thái hoàn trả", "TTT"},
                 {"Tổng giá trị thất thoát", k.get("thatThoat"), "Giá trị đơn hủy (hoàn trả chưa hỗ trợ)", "TMT"}};
@@ -267,8 +275,7 @@ public class BaoCaoExcel {
         r = dauBang(s, r, "Chỉ số", "Kỳ này", "Kỳ trước", "Chênh lệch");
         Object[][] sosanh = {
                 {"Doanh thu thuần", k.get("doanhThu"), ss.get("doanhThuTruoc"), ss.get("doanhThuDoi"), "TMMP"},
-                {"Số đơn thành công", k.get("soDon"), ss.get("soDonTruoc"), ss.get("soDonDoi"), "TNNP"},
-                {"Lợi nhuận gộp ước tính", k.get("loiNhuan"), ss.get("loiNhuanTruoc"), ss.get("loiNhuanDoi"), "TMMP"}};
+                {"Số đơn thành công", k.get("soDon"), ss.get("soDonTruoc"), ss.get("soDonDoi"), "TNNP"}};
         i = 0;
         for (Object[] v : sosanh)
             r = dong(s, r, new Object[]{v[0], v[1], v[2], v[3] == null ? "Không có dữ liệu kỳ trước" : v[3]},
@@ -314,11 +321,11 @@ public class BaoCaoExcel {
     // ------------------------------------------------------------ SHEET 3
     private void sheetSanPham(Map<String, Object> d) {
         Sheet s = wb.createSheet("3. Thống kê sản phẩm");
-        int cot = 8;
+        int cot = 6;
         YearMonth th = (YearMonth) d.get("thangTopSp");
         int r = tieuDe(s, 0, "TOP 10 SẢN PHẨM BÁN CHẠY – THÁNG " + String.format("%02d/%d", th.getMonthValue(), th.getYear()), cot);
         Row n = s.createRow(r++);
-        o(n, 0, "Chỉ tính đơn hoàn thành. Giá vốn ước tính = 70% giá bán (chưa có giá nhập). Doanh thu sản phẩm chưa trừ phiếu giảm giá cả hóa đơn.", 'T', 0);
+        o(n, 0, "Chỉ tính đơn hoàn thành. Doanh thu sản phẩm chưa trừ phiếu giảm giá cả hóa đơn.", 'T', 0);
         s.addMergedRegion(new CellRangeAddress(r - 1, r - 1, 0, cot - 1));
 
         Map<String, Object> nb = mp(d, "noiBat");
@@ -337,16 +344,14 @@ public class BaoCaoExcel {
         r++;
 
         List<Object[]> rows = new ArrayList<>();
-        long sl = 0; BigDecimal dt = BigDecimal.ZERO, von = BigDecimal.ZERO, ln = BigDecimal.ZERO, ty = BigDecimal.ZERO;
+        long sl = 0; BigDecimal dt = BigDecimal.ZERO, ty = BigDecimal.ZERO;
         for (Map<String, Object> x : ds(d, "topSp")) {
-            rows.add(new Object[]{x.get("hang"), x.get("maHang"), x.get("tenSanPham"), x.get("soLuong"), x.get("doanhThu"),
-                    x.get("giaVon"), x.get("loiNhuan"), x.get("tyTrong")});
-            sl += ((Number) x.get("soLuong")).longValue(); dt = dt.add(bd(x.get("doanhThu"))); von = von.add(bd(x.get("giaVon")));
-            ln = ln.add(bd(x.get("loiNhuan"))); ty = ty.add(bd(x.get("tyTrong")));
+            rows.add(new Object[]{x.get("hang"), x.get("maHang"), x.get("tenSanPham"), x.get("soLuong"), x.get("doanhThu"), x.get("tyTrong")});
+            sl += ((Number) x.get("soLuong")).longValue(); dt = dt.add(bd(x.get("doanhThu"))); ty = ty.add(bd(x.get("tyTrong")));
         }
         int dau = r;
-        bang(s, r, new String[]{"Hạng", "Mã SKU", "Tên sản phẩm", "Tổng số lượng bán", "Tổng doanh thu", "Giá vốn", "Lợi nhuận gộp ước tính", "Tỷ trọng doanh thu"},
-                "CTTNMMMP", rows, new Object[]{"", "TỔNG TOP 10", "", sl, dt, von, ln, ty});
+        bang(s, r, new String[]{"Hạng", "Mã SKU", "Tên sản phẩm", "Tổng số lượng bán", "Tổng doanh thu", "Tỷ trọng doanh thu"},
+                "CTTNMP", rows, new Object[]{"", "TỔNG TOP 10", "", sl, dt, ty});
         s.setAutoFilter(new CellRangeAddress(dau, dau + rows.size(), 0, cot - 1));
         s.createFreezePane(0, dau + 1);
         hoanTat(s, cot);
@@ -381,16 +386,18 @@ public class BaoCaoExcel {
     // ------------------------------------------------------------ SHEET 5
     private void sheetCoCau(Map<String, Object> d) {
         Sheet s = wb.createSheet("5. Cơ cấu doanh thu");
-        int cot = 5;
+        int cot = 4;
         int r = tieuDe(s, 0, "CƠ CẤU DOANH THU", cot);
         s.createFreezePane(0, 1);
         r = muc(s, r + 1, "A. THEO KÊNH BÁN", cot);
         r = bangKenh(s, r, d) + 1;
         r = muc(s, r, "B. THEO PHƯƠNG THỨC THANH TOÁN", cot);
         r = bangThanhToan(s, r, d) + 1;
-        r = muc(s, r, "C. THEO TRẠNG THÁI ĐƠN HÀNG", cot);
+        r = muc(s, r, "C. THEO DANH MỤC SẢN PHẨM", cot);
+        r = bangDanhMuc(s, r, d) + 1;
+        r = muc(s, r, "D. THEO TRẠNG THÁI ĐƠN HÀNG", cot);
         r = bangTrangThai(s, r, d) + 1;
-        r = muc(s, r, "D. THEO THỜI GIAN (" + ((Boolean) d.get("theoThang") ? "THÁNG" : "NGÀY") + ")", cot);
+        r = muc(s, r, "E. THEO THỜI GIAN (" + ((Boolean) d.get("theoThang") ? "THÁNG" : "NGÀY") + ")", cot);
         bangThoiGian(s, r, d);
         hoanTat(s, cot);
     }

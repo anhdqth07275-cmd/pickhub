@@ -126,4 +126,12 @@ public class SanPhamRepository extends BaseRepository<SanPham> {
     private boolean coChu(String s) {
         return s != null && !s.trim().isEmpty();
     }
+
+    // note code nhu nay nhe ban: lay cac ma dang SPxxxx de service tim so lon nhat roi +1 (tinh bang Java cho don gian, ma cu nhu JOL-PER khong anh huong)
+    public List<String> layMaDangSP() {
+        try (Session s = moSession()) {
+            return s.createQuery("select s.maVietTat from SanPham s where s.maVietTat like 'SP%'", String.class).list();
+        }
+    }
 }
+

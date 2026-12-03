@@ -99,10 +99,12 @@
             </div>
             <div class="form-2col">
                 <div class="fld">
-                    <label for="b-mau">Màu sắc</label>
+                    <label for="b-mau">Màu sắc <span id="b-mau-sw" class="swatch" style="display:none"></span></label>
                     <select id="b-mau" name="maMauSac">
                         <option value="">-- Không có --</option>
-                        <c:forEach var="m" items="${danhSachMauSac}"><option value="${m.ma}" data-ma="<c:out value='${m.maVietTat}'/>" ${bienTheDangSua.mauSac.maMauSac == m.ma ? 'selected' : ''}>${m.giaTri}</option></c:forEach>
+                        <c:forEach var="m" items="${danhSachMauSac}">
+                            <option value="${m.ma}" data-hex="<c:out value='${m.maHex}'/>" ${bienTheDangSua.mauSac.maMauSac == m.ma ? 'selected' : ''}>${m.giaTri}<c:if test="${not empty m.maHex}"> : <c:out value="${m.maHex}"/></c:if></option>
+                        </c:forEach>
                     </select>
                 </div>
                 <div class="fld">
@@ -141,30 +143,38 @@
             </div>
         </div>
         <script>
-        (function () {
-            var maSp = '<c:out value="${sanPham.maVietTat}"/>';
-            var maCu = '<c:out value="${bienTheDangSua.maHang}"/>';
-            var mau = document.getElementById('b-mau'), kl = document.getElementById('b-kl'), cv = document.getElementById('b-cv');
-            var o = document.getElementById('b-maHang'), g = document.getElementById('b-maHang-hint');
-            function khoa() { return [mau.value, kl.value, cv.value].join('|'); }
-            var khoaGoc = khoa();
-            function opt(s) { return s.options[s.selectedIndex]; }
-            function capNhat() {
-                if (!maSp) { o.value = ''; g.textContent = 'Sản phẩm chưa có mã sản phẩm. Hãy vào "Sửa sản phẩm" nhập mã trước khi thêm biến thể.'; return; }
-                if (maCu && khoa() === khoaGoc) { o.value = maCu; g.textContent = 'Giữ nguyên mã hàng hiện tại. Đổi màu / khối lượng / chu vi thì mã sẽ được tạo lại.'; return; }
-                var p = [maSp], canhBao = '';
-                if (mau.value) {
-                    var m = opt(mau).getAttribute('data-ma');
-                    if (m) p.push(m); else canhBao = 'Màu này chưa có mã viết tắt, hãy nhập ở Thuộc tính sản phẩm > Màu sắc.';
+            (function () {
+                var maSp = '<c:out value="${sanPham.maVietTat}"/>';
+                var maCu = '<c:out value="${bienTheDangSua.maHang}"/>';
+                var mau = document.getElementById('b-mau'), kl = document.getElementById('b-kl'), cv = document.getElementById('b-cv');
+                var o = document.getElementById('b-maHang'), g = document.getElementById('b-maHang-hint'), sw = document.getElementById('b-mau-sw');
+                function khoa() { return [mau.value, kl.value, cv.value].join('|'); }
+                var khoaGoc = khoa();
+                function opt(s) { return s.options[s.selectedIndex]; }
+                // hien cham mau nho canh nhan "Mau sac" theo ma Hex cua mau dang chon
+                function capNhatSwatch() {
+                    var h = mau.value ? opt(mau).getAttribute('data-hex') : '';
+                    sw.style.display = h ? 'inline-block' : 'none';
+                    sw.style.background = h || '';
                 }
-                if (kl.value) p.push(opt(kl).getAttribute('data-gram') + 'G');
-                if (cv.value) p.push(parseFloat(opt(cv).getAttribute('data-cv')).toFixed(3).replace('.', ''));
-                o.value = canhBao ? '' : p.join('-');
-                g.textContent = canhBao || 'Mã hàng sẽ được tạo: ' + o.value;
-            }
-            mau.addEventListener('change', capNhat); kl.addEventListener('change', capNhat); cv.addEventListener('change', capNhat);
-            capNhat();
-        })();
+                function capNhat() {
+                    capNhatSwatch();
+                    if (!maSp) { o.value = ''; g.textContent = 'Sản phẩm chưa có mã sản phẩm. Hãy vào "Sửa sản phẩm" bấm Lưu để hệ thống cấp mã trước khi thêm biến thể.'; return; }
+                    if (maCu && khoa() === khoaGoc) { o.value = maCu; g.textContent = 'Giữ nguyên mã hàng hiện tại. Đổi màu / khối lượng / chu vi thì mã sẽ được tạo lại.'; return; }
+                    var p = [maSp], canhBao = '';
+                    if (mau.value) {
+                        // note code nhu nay nhe ban: phan "mau" cua ma hang = ma Hex bo dau # (phai khop MaHangUtil.hexDeSinhMa o server)
+                        var hex = opt(mau).getAttribute('data-hex');
+                        if (hex) p.push(hex.replace('#', '')); else canhBao = 'Màu này chưa có mã Hex, hãy nhập ở Thuộc tính sản phẩm > Màu sắc.';
+                    }
+                    if (kl.value) p.push(opt(kl).getAttribute('data-gram') + 'G');
+                    if (cv.value) p.push(parseFloat(opt(cv).getAttribute('data-cv')).toFixed(3).replace('.', ''));
+                    o.value = canhBao ? '' : p.join('-');
+                    g.textContent = canhBao || 'Mã hàng sẽ được tạo: ' + o.value;
+                }
+                mau.addEventListener('change', capNhat); kl.addEventListener('change', capNhat); cv.addEventListener('change', capNhat);
+                capNhat();
+            })();
         </script>
         <div class="form-foot">
             <button class="btn lime" type="submit">${empty bienTheDangSua ? 'Thêm biến thể' : 'Lưu biến thể'}</button>

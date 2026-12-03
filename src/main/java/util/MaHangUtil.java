@@ -6,22 +6,20 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Sinh MA HANG (SKU) cua bien the theo quy uoc cua nhom truong:
+ * Sinh MA HANG (SKU) cua bien the:
  *
- *     [Ma san pham cha] - [Mau] - [Khoi luong]G - [Chu vi tay cam]
- *     VD: JOL-PER-BK-240G-4375
+ *     [Ma san pham cha] - [Ma mau Hex bo dau #] - [Khoi luong]G - [Chu vi tay cam]
+ *     VD: SP0001-0000FF-225G-4125
  *
- * - Ma san pham cha: SanPham.maVietTat (VD JOL-PER)
- * - Mau: MauSac.maVietTat (VD BK = Den)
- * - Khoi luong: so gram + chu G (VD 240G)
- * - Chu vi: 3 so thap phan, bo dau cham (4.375 -> 4375, 4.25 -> 4250)
- * Thuoc tinh nao khong chon thi BO LUON doan do khoi ma (VD luoi chi co mau: FRK-NET22-BK).
- * Chat lieu KHONG nam trong ma (dung theo cac ma hang dang co).
+ * - Ma san pham cha: SanPham.maVietTat, TU SINH dang SP0001, SP0002... (xem SanPhamService.xemMaTiepTheo)
+ * - Mau: MauSac.maHex bo dau # (VD #0000FF -> 0000FF)
+ * - Khoi luong: so gram + chu G (VD 225G)
+ * - Chu vi: 3 so thap phan, bo dau cham (4.125 -> 4125)
+ * Thuoc tinh nao khong chon thi BO LUON doan do khoi ma. Chat lieu KHONG nam trong ma.
  */
 public final class MaHangUtil {
 
     public static final int TOI_DA_MA_SAN_PHAM = 30;
-    public static final int TOI_DA_MA_MAU = 10;
     public static final int TOI_DA_MA_HANG = 50;          // cot maHang VARCHAR(50)
 
     private MaHangUtil() { }
@@ -37,18 +35,29 @@ public final class MaHangUtil {
         if (ma.isEmpty()) throw new NghiepVuException("Mã sản phẩm không được để trống");
         if (ma.length() > TOI_DA_MA_SAN_PHAM) throw new NghiepVuException("Mã sản phẩm tối đa " + TOI_DA_MA_SAN_PHAM + " ký tự");
         if (!ma.matches("[A-Z0-9]+(-[A-Z0-9]+)*")) {
-            throw new NghiepVuException("Mã sản phẩm chỉ gồm chữ không dấu, số và dấu gạch ngang (VD: JOL-PER)");
+            throw new NghiepVuException("Mã sản phẩm chỉ gồm chữ không dấu, số và dấu gạch ngang");
         }
         return ma;
     }
 
-    /** Ma viet tat cua mau: chu HOA + so, 1-10 ky tu (VD BK, RD, NEON). */
-    public static String kiemTraMaMau(String ma) {
-        ma = chuanHoa(ma);
-        if (ma.isEmpty()) throw new NghiepVuException("Mã viết tắt của màu không được để trống");
-        if (ma.length() > TOI_DA_MA_MAU) throw new NghiepVuException("Mã viết tắt của màu tối đa " + TOI_DA_MA_MAU + " ký tự");
-        if (!ma.matches("[A-Z0-9]+")) throw new NghiepVuException("Mã viết tắt của màu chỉ gồm chữ không dấu và số (VD: BK)");
-        return ma;
+    // note code nhu nay nhe ban: ma mau bat buoc dung dang #RRGGBB (7 ky tu) - khop CHECK CK_MauSac_maHex trong SQL.
+    // Cho phep nguoi dung go thieu dau # (ff0000 -> #FF0000) cho tien.
+    public static String kiemTraMaHex(String hex) {
+        hex = chuanHoa(hex);
+        if (hex.isEmpty()) throw new NghiepVuException("Mã màu Hex không được để trống");
+        if (!hex.startsWith("#")) hex = "#" + hex;
+        if (!hex.matches("#[0-9A-F]{6}")) throw new NghiepVuException("Mã màu phải đúng dạng #RRGGBB (VD: #000000)");
+        return hex;
+    }
+
+    /** "#FF0000" -> "FF0000": phan "mau" ghep vao ma hang. */
+    public static String hexDeSinhMa(String hex) {
+        return hex == null ? null : hex.replace("#", "");
+    }
+
+    /** 1 -> "SP0001", 25 -> "SP0025". */
+    public static String sinhMaSanPham(int so) {
+        return String.format("SP%04d", so);
     }
 
     /** 4.375 -> "4375"; 4.25 -> "4250"; 4.5 -> "4500" (luon 3 chu so thap phan nhu cot DECIMAL(4,3)). */
@@ -56,17 +65,14 @@ public final class MaHangUtil {
         return chuViInch.setScale(3, RoundingMode.HALF_UP).toPlainString().replace(".", "");
     }
 
-    /**
-     * Ghep ma hang. maSanPham la ma da luu cua san pham cha (bat buoc), 3 tham so con lai co the null.
-     * @throws NghiepVuException neu ma qua dai
-     */
+    /** Ghep ma hang. maSanPham bat buoc, 3 tham so con lai co the null. */
     public static String sinhMaHang(String maSanPham, String maMau, Integer khoiLuongGram, BigDecimal chuViInch) {
         StringBuilder sb = new StringBuilder(maSanPham);
         if (maMau != null && !maMau.isEmpty()) sb.append('-').append(maMau);
         if (khoiLuongGram != null) sb.append('-').append(khoiLuongGram).append('G');
         if (chuViInch != null) sb.append('-').append(dinhDangChuVi(chuViInch));
         if (sb.length() > TOI_DA_MA_HANG) {
-            throw new NghiepVuException("Mã hàng tạo ra dài quá " + TOI_DA_MA_HANG + " ký tự, hãy rút gọn mã sản phẩm");
+            throw new NghiepVuException("Mã hàng tạo ra dài quá " + TOI_DA_MA_HANG + " ký tự");
         }
         return sb.toString();
     }

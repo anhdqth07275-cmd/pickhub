@@ -1,6 +1,7 @@
 package controller;
 
 import dto.SanPhamLocDTO;
+import entity.SanPham;
 import exception.NghiepVuException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -33,10 +34,7 @@ public class SanPhamServlet extends BaseServlet {
 
         // ---- form them / sua ----
         if (hanhDong.equals("them") || hanhDong.equals("sua")) {
-            req.setAttribute("sanPham", service.layTheoId(docLong(req, "id")));      // null khi them moi
-            req.setAttribute("danhSachDanhMuc", danhMucService.layDanhMucDangHoatDong());
-            req.setAttribute("danhSachThuongHieu", thuongHieuService.layDangHoatDong());
-            hienThi(req, resp, "san-pham/form", "san-pham", hanhDong.equals("them") ? "Thêm sản phẩm" : "Sửa sản phẩm");
+            moForm(req, resp, docLong(req, "id"), hanhDong.equals("them"));
             return;
         }
 
@@ -76,10 +74,14 @@ public class SanPhamServlet extends BaseServlet {
         String hanhDong = docChuoi(req, "hanhDong");
         try {
             if (hanhDong.equals("luu")) {
-                service.luu(docLong(req, "id"), docChuoi(req, "tenSanPham"), docChuoi(req, "maVietTat"), docLong(req, "maDanhMuc"), docLong(req, "maThuongHieu"),
+                Long id = docLong(req, "id");
+                // note code nhu nay nhe ban: KHONG con doc maVietTat tu form - ma san pham do SanPhamService tu sinh
+                SanPham sp = service.luu(id, docChuoi(req, "tenSanPham"), docLong(req, "maDanhMuc"), docLong(req, "maThuongHieu"),
                         docChuoi(req, "loaiSanPham"), docChuoi(req, "moTaNgan"), docChuoi(req, "moTa"),
                         "1".equals(req.getParameter("dangHienThi")), taiKhoan(req).getId());
-                chuyenHuong(req, resp, "/wp-admin/san-pham", "Lưu sản phẩm thành công");
+                // thong bao thanh cong ghi ro ma vua duoc cap de nguoi dung biet
+                chuyenHuong(req, resp, "/wp-admin/san-pham", (id == null ? "Đã tạo sản phẩm " : "Đã cập nhật sản phẩm ")
+                        + sp.getTenSanPham() + " (mã " + sp.getMaVietTat() + ")");
             } else if (hanhDong.equals("doiHienThi")) {
                 service.doiHienThi(docLong(req, "id"));
                 chuyenHuong(req, resp, "/wp-admin/san-pham", "Đã đổi trạng thái hiển thị");
@@ -93,20 +95,33 @@ public class SanPhamServlet extends BaseServlet {
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
             }
         } catch (NghiepVuException e) {
-            // note code nhu nay nhe ban: luu loi (de trong ten, trung ten...) thi HIEN LAI FORM kem du lieu vua nhap,
-            // khong redirect ve danh sach vi nguoi dung se mat het nhung gi da go
-            if (hanhDong.equals("luu")) {
-                Long id = docLong(req, "id");
-                req.setAttribute("flashNoiDung", e.getMessage());
-                req.setAttribute("flashLoai", "loi");
-                req.setAttribute("giuDuLieu", Boolean.TRUE);                  // bao JSP lay gia tri tu param thay vi tu sanPham
-                req.setAttribute("sanPham", service.layTheoId(id));           // null khi dang them moi
-                req.setAttribute("danhSachDanhMuc", danhMucService.layDanhMucDangHoatDong());
-                req.setAttribute("danhSachThuongHieu", thuongHieuService.layDangHoatDong());
-                hienThi(req, resp, "san-pham/form", "san-pham", id == null ? "Thêm sản phẩm" : "Sửa sản phẩm");
-                return;
-            }
-            chuyenHuongLoi(req, resp, "/wp-admin/san-pham", e.getMessage());
+            xuLyLoi(req, resp, hanhDong, e.getMessage());
+        } catch (RuntimeException e) {
+            // note code nhu nay nhe ban: loi bat ngo (mat ket noi DB, 2 nguoi tao trung ma cung luc...) van bao ro tren giao dien thay vi nhay sang trang 500
+            e.printStackTrace();
+            xuLyLoi(req, resp, hanhDong, "Không lưu được do lỗi hệ thống (" + e.getClass().getSimpleName() + "). Vui lòng thử lại.");
         }
+    }
+
+    // note code nhu nay nhe ban: luu loi thi HIEN LAI FORM kem du lieu vua nhap, khong redirect ve danh sach vi nguoi dung se mat het nhung gi da go
+    private void xuLyLoi(HttpServletRequest req, HttpServletResponse resp, String hanhDong, String thongBao) throws ServletException, IOException {
+        if (hanhDong.equals("luu")) {
+            Long id = docLong(req, "id");
+            req.setAttribute("flashNoiDung", thongBao);
+            req.setAttribute("flashLoai", "loi");
+            req.setAttribute("giuDuLieu", Boolean.TRUE);                  // bao JSP lay gia tri tu param thay vi tu sanPham
+            moForm(req, resp, id, id == null);
+            return;
+        }
+        chuyenHuongLoi(req, resp, "/wp-admin/san-pham", thongBao);
+    }
+
+    // dung chung cho GET mo form va POST luu loi
+    private void moForm(HttpServletRequest req, HttpServletResponse resp, Long id, boolean laThemMoi) throws ServletException, IOException {
+        req.setAttribute("sanPham", service.layTheoId(id));                // null khi them moi
+        if (laThemMoi) req.setAttribute("maDuKien", service.xemMaTiepTheo());
+        req.setAttribute("danhSachDanhMuc", danhMucService.layDanhMucDangHoatDong());
+        req.setAttribute("danhSachThuongHieu", thuongHieuService.layDangHoatDong());
+        hienThi(req, resp, "san-pham/form", "san-pham", laThemMoi ? "Thêm sản phẩm" : "Sửa sản phẩm");
     }
 }

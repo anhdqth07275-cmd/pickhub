@@ -21,6 +21,9 @@
     <div class="phai">
         <span>👤 <b><c:out value="${sessionScope.nhanVien.hoTen}"/></b></span>
         <a href="${ctx}/pos">← Về màn hình bán hàng</a>
+        <c:if test="${not empty sessionScope.taiKhoan && sessionScope.taiKhoan.vaiTro != 'NHAN_VIEN'}">
+            <a href="${ctx}/wp-admin">← Về trang Quản lý</a>
+        </c:if>
         <a href="${ctx}/dang-xuat">Đăng xuất</a>
     </div>
 </header>

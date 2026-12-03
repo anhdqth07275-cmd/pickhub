@@ -101,7 +101,19 @@ public class SanPhamService {
      * Them moi (id = null) hoac sua (id != null). Sai nghiep vu thi nem NghiepVuException kem thong bao tieng Viet.
      * maNguoiTao = nhan vien dang dang nhap (chi ghi khi them moi).
      */
-    public SanPham luu(Long id, String ten, String maVietTat, Long maDanhMuc, Long maThuongHieu, String loai, String moTaNgan, String moTa,
+    // ---------------- THEM / SUA ----------------
+    /**
+     * Them moi (id = null) hoac sua (id != null). Sai nghiep vu thi nem NghiepVuException kem thong bao tieng Viet.
+     * Ma san pham (maVietTat) KHONG con nhap tay: them moi thi he thong tu sinh SP0001, SP0002...
+     * maNguoiTao = nhan vien dang dang nhap (chi ghi khi them moi).
+     */
+    // ---------------- THEM / SUA ----------------
+    /**
+     * Them moi (id = null) hoac sua (id != null). Sai nghiep vu thi nem NghiepVuException kem thong bao tieng Viet.
+     * Ma san pham (maVietTat) KHONG con nhap tay: them moi thi he thong tu sinh SP0001, SP0002...
+     * maNguoiTao = nhan vien dang dang nhap (chi ghi khi them moi).
+     */
+    public SanPham luu(Long id, String ten, Long maDanhMuc, Long maThuongHieu, String loai, String moTaNgan, String moTa,
                        boolean dangHienThi, Long maNguoiTao) {
         ten = ten == null ? "" : ten.trim();
         moTaNgan = moTaNgan == null ? "" : moTaNgan.trim();
@@ -112,9 +124,6 @@ public class SanPhamService {
         if (ten.isEmpty()) throw new NghiepVuException("Tên sản phẩm không được để trống");
         if (ten.length() > 200) throw new NghiepVuException("Tên sản phẩm tối đa 200 ký tự");
         if (moTaNgan.length() > 500) throw new NghiepVuException("Mô tả ngắn tối đa 500 ký tự");
-        // note code nhu nay nhe ban: ma san pham cha (VD JOL-PER) la goc de he thong tu sinh ma hang cua cac bien the
-        maVietTat = MaHangUtil.kiemTraMaSanPham(maVietTat);
-        if (repo.daTonTai("maVietTat", maVietTat, id)) throw new NghiepVuException("Mã sản phẩm \"" + maVietTat + "\" đã được sản phẩm khác dùng");
         // note code nhu nay nhe ban: 4 loai theo CHECK cua DB: VOT, BONG, PHU_KIEN, TUI
         if (!"VOT".equals(loai) && !"BONG".equals(loai) && !"PHU_KIEN".equals(loai) && !"TUI".equals(loai)) {
             throw new NghiepVuException("Loại sản phẩm phải là Vợt, Bóng, Phụ kiện hoặc Túi");
@@ -144,8 +153,11 @@ public class SanPhamService {
         }
         sp.setTenSanPham(ten);
         sp.setDuongDan(slug);
-        // note code nhu nay nhe ban: doi ma san pham KHONG tu doi ma hang cua cac bien the da co (ma hang da nam trong kho, hoa don, khuyen mai)
-        sp.setMaVietTat(maVietTat);
+        // note code nhu nay nhe ban: chi cap ma khi san pham CHUA co ma (them moi, hoac san pham cu nhap tu truoc chua co ma).
+        // San pham da co ma thi GIU NGUYEN, vi ma hang cua cac bien the (da nam trong kho, hoa don, khuyen mai) duoc ghep tu ma nay
+        if (sp.getMaVietTat() == null || sp.getMaVietTat().trim().isEmpty()) {
+            sp.setMaVietTat(xemMaTiepTheo());
+        }
         sp.setDanhMuc(dm);
         sp.setThuongHieu(th);
         sp.setLoaiSanPham(loai);
@@ -154,6 +166,28 @@ public class SanPhamService {
         sp.setDangHienThi(dangHienThi);
         if (id == null) repo.luu(sp); else repo.capNhat(sp);
         return sp;
+    }
+
+    /**
+     * Ma san pham ke tiep dang SP0001: lay so lon nhat trong cac ma SPxxxx dang co roi + 1.
+     * Form them moi dung ham nay de hien ma DU KIEN; ma chinh thuc duoc cap luc bam Luu.
+     */
+
+
+    /**
+     * Ma san pham ke tiep dang SP0001: lay so lon nhat trong cac ma SPxxxx dang co roi + 1.
+     * Form them moi dung ham nay de hien ma DU KIEN; ma chinh thuc duoc cap luc bam Luu.
+     */
+    public String xemMaTiepTheo() {
+        int lonNhat = 0;
+        for (String ma : repo.layMaDangSP()) {
+            // note code nhu nay nhe ban: chi tinh ma dung dang SP + so; ma cu nhu JOL-PER bo qua
+            if (ma != null && ma.matches("SP\\d{1,9}")) {
+                lonNhat = Math.max(lonNhat, Integer.parseInt(ma.substring(2)));
+            }
+        }
+        // note code nhu nay nhe ban: 2 nguoi tao cung luc co the ra cung ma; khi do UNIQUE index UX_SanPham_maVietTat se chan, nguoi sau chi can bam Luu lai
+        return MaHangUtil.sinhMaSanPham(lonNhat + 1);
     }
 
     // ---------------- AN / HIEN, NGUNG KINH DOANH, XOA ----------------
