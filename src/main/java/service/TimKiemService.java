@@ -25,7 +25,7 @@ public class TimKiemService {
         return hoaDonRepo.timKiem(new BoLoc()
                 .cotTim("maTraCuu,tenNguoiNhan,soDienThoaiNguoiNhan,khachHang.soDienThoai")
                 .tuKhoa(tuKhoa)
-                .dieuKienThem("x.trangThai <> 'GIO_HANG'")
+                .dieuKienThem("x.trangThai not in ('GIO_HANG','CHO_THANH_TOAN')")
                 .sapXep("x.ngayDatHang desc")
                 .kichThuoc(TOI_DA));
     }

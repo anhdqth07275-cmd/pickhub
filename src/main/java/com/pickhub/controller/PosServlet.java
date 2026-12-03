@@ -5,6 +5,7 @@ import com.pickhub.service.IHoaDonService;
 import com.pickhub.service.ISanPhamService;
 import com.pickhub.service.impl.HoaDonServiceImpl;
 import com.pickhub.service.impl.SanPhamServiceImpl;
+import com.pickhub.util.PhienPosUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -23,7 +24,11 @@ public class PosServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest yeuCau, HttpServletResponse phanHoi) throws ServletException, IOException {
-        NhanVien nhanVien = (NhanVien) yeuCau.getSession().getAttribute("nhanVien");
+        NhanVien nhanVien = PhienPosUtil.layNhanVien(yeuCau);
+        if (nhanVien == null) {                                   // het phien: ve trang dang nhap, khong de NullPointerException
+            phanHoi.sendRedirect(yeuCau.getContextPath() + "/dang-nhap");
+            return;
+        }
         yeuCau.setAttribute("tuyChon", sanPhamService.layTuyChonBoLoc());           // du lieu cho thanh bo loc
         LocalDate homNay = LocalDate.now();
         yeuCau.setAttribute("tongKet", hoaDonService.tongKet(homNay, homNay, nhanVien.getMaNhanVien()));   // ca ban hom nay cua nhan vien nay

@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class HoaDonRepository extends BaseRepository implements IHoaDonRepository {
 
@@ -103,6 +105,85 @@ public class HoaDonRepository extends BaseRepository implements IHoaDonRepositor
         }
     }
 
+    /**
+     * Luu hoa don khi ton kho DA bi tru luc them vao gio POS.
+     * note code nhu nay nhe ban: ham nay KHONG con tru ton nhu luuHoaDonTaiQuay (ham cu giu lai de khong sua cau truc, khong con duoc goi).
+     * Moi thu nam trong MOT transaction: doi chieu giu -> them hoa don -> dong -> thanh toan -> lich su -> xoa dong giu.
+     * Phan doi chieu thuong khong lam gi (ton da tru roi). Chi khi gio tren server lech voi hoa don (vd mat dong bo) thi moi tru / hoan
+     * phan chenh lech, va van kiem tra soLuongTon >= soLuong trong cau UPDATE nen ton khong bao gio am.
+     */
+    @Override
+    public HoaDon luuHoaDonTaiQuayDaGiuTon(HoaDon hoaDon, List<HoaDonChiTiet> danhSachDong, List<ChiTietThanhToanHoaDon> danhSachThanhToan,
+                                           Long maNhanVien, String khoaGioHang) {
+        Map<Long, Integer> canBan = new TreeMap<Long, Integer>();
+        for (HoaDonChiTiet dong : danhSachDong) {
+            Integer daCo = canBan.get(dong.getMaChiTietSanPham());
+            canBan.put(dong.getMaChiTietSanPham(), (daCo == null ? 0 : daCo) + dong.getSoLuong());
+        }
+        boolean coKhoa = khoaGioHang != null && !khoaGioHang.isEmpty();
+
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            LocalDateTime bayGio = LocalDateTime.now();
+
+            // ---- 1. doi chieu ton kho voi phan gio dang giu (khong co khoa -> gio cu chua giu gi -> tru het nhu truoc) ----
+            ThaoTacTonKho.doiChieuTon(session, maNhanVien, coKhoa ? khoaGioHang : null, canBan, bayGio);
+
+            // ---- 2. them hoa don ----
+            hoaDon.setKhachHang(session.get(KhachHang.class, hoaDon.getKhachHang().getMaKhachHang()));
+            NhanVien nhanVien = session.get(NhanVien.class, maNhanVien);
+            hoaDon.setNhanVienXacNhan(nhanVien);
+            if (hoaDon.getPhieuGiamGia() != null) {
+                hoaDon.setPhieuGiamGia(session.get(PhieuGiamGia.class, hoaDon.getPhieuGiamGia().getMaPhieuGiamGia()));
+            }
+            session.persist(hoaDon);
+
+            // ---- 3. cac dong chi tiet (theo ma mat hang cho on dinh) ----
+            List<HoaDonChiTiet> dongDaSapXep = new ArrayList<HoaDonChiTiet>(danhSachDong);
+            Collections.sort(dongDaSapXep, new Comparator<HoaDonChiTiet>() {
+                @Override
+                public int compare(HoaDonChiTiet a, HoaDonChiTiet b) {
+                    return a.getMaChiTietSanPham().compareTo(b.getMaChiTietSanPham());
+                }
+            });
+            for (HoaDonChiTiet dong : dongDaSapXep) {
+                dong.setMaHoaDon(hoaDon.getMaHoaDon());
+                session.persist(dong);
+            }
+
+            // ---- 4. cac khoan thanh toan chia doi ----
+            for (ChiTietThanhToanHoaDon khoan : danhSachThanhToan) {
+                khoan.setMaHoaDon(hoaDon.getMaHoaDon());
+                session.persist(khoan);
+            }
+
+            // ---- 5. lich su trang thai ----
+            LichSuTrangThaiHoaDon lichSu = new LichSuTrangThaiHoaDon();
+            lichSu.setMaHoaDon(hoaDon.getMaHoaDon());
+            lichSu.setTuTrangThai(null);
+            lichSu.setDenTrangThai("HOAN_THANH");
+            lichSu.setGhiChu("Bán tại quầy");
+            lichSu.setNguoiThayDoi(nhanVien);
+            lichSu.setNgayThayDoi(bayGio);
+            session.persist(lichSu);
+
+            // ---- 6. xoa dong giu cua gio nay: ton da tru dung roi nen KHONG hoan ton ----
+            if (coKhoa) {
+                ThaoTacTonKho.xoaGiu(session, khoaGioHang);
+            }
+
+            giaoDich.commit();
+            return hoaDon;
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
     @Override
     public List<HoaDonChiTiet> timDongTheoHoaDon(Long maHoaDon) {
         Session session = moSession();
@@ -127,7 +208,8 @@ public class HoaDonRepository extends BaseRepository implements IHoaDonRepositor
 
     @Override
     public TrangHoaDonDTO timHoaDonTaiQuay(String tuKhoa, LocalDateTime tuNgay, LocalDateTime denNgay, Long maNhanVien, int trang, int kichThuoc) {
-        StringBuilder dieuKien = new StringBuilder(" where h.kenhBan = 'TAI_QUAY' and h.ngayDatHang >= :tu and h.ngayDatHang < :den");
+        // note code nhu nay nhe ban: hoa don dang CHO THANH TOAN (luu bang F9) chua phai hoa don da ban nen khong hien o day (xem popup "Hoa don cho" tren POS)
+        StringBuilder dieuKien = new StringBuilder(" where h.kenhBan = 'TAI_QUAY' and h.trangThai <> 'CHO_THANH_TOAN' and h.ngayDatHang >= :tu and h.ngayDatHang < :den");
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.trim().isEmpty();
         if (coTuKhoa) {
             dieuKien.append(" and (lower(h.maTraCuu) like :tk or lower(h.tenNguoiNhan) like :tk or h.soDienThoaiNguoiNhan like :tk)");

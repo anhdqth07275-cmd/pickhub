@@ -14,8 +14,9 @@ public interface IBanHangTaiQuayService extends IBaseService {
      *
      * @param cacKhoanThanhToan cac khoan khach tra (THANH TOAN HOP NHAT / CHIA DOI): tien mat, chuyen khoan, the - tra 1 hoac nhieu hinh thuc.
      *                          Chuyen khoan + the phai dung so tien, tien mat tra not phan con lai (co the thoi lai).
+     * @param khoaGioHang ma gio hang (tab POS) da giu ton kho luc them vao gio: thanh toan KHONG tru ton lan hai, chi doi chieu + xoa phan giu
      * @return hoa don da luu (da co ma hoa don de in)
      */
-    HoaDon thanhToan(Long maNhanVien, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
+    HoaDon thanhToan(Long maNhanVien, String khoaGioHang, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
                      String tenKhach, String soDienThoaiKhach, String ghiChu);
 }

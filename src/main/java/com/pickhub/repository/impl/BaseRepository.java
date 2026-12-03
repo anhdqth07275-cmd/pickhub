@@ -19,6 +19,7 @@ import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
 import com.pickhub.entity.ChiTietThanhToanHoaDon;
+import com.pickhub.entity.GiuHangPos;
 import com.pickhub.repository.IBaseRepository;
 import com.pickhub.util.HibernateUtil;
 import org.hibernate.Session;
@@ -1714,6 +1715,94 @@ public class BaseRepository implements IBaseRepository {
         Session session = moSession();
         try {
             return session.createQuery("select count(x) from ChiTietThanhToanHoaDon x", Long.class).uniqueResult();
+        } finally {
+            session.close();
+        }
+    }
+
+    // ==================== GiuHangPos ====================
+
+    @Override
+    public List<GiuHangPos> layTatCaGiuHangPos() {
+        Session session = moSession();
+        try {
+            return session.createQuery("from GiuHangPos x order by x.maGiuHang desc", GiuHangPos.class).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public GiuHangPos timGiuHangPosTheoId(Long id) {
+        if (id == null) {
+            return null;
+        }
+        Session session = moSession();
+        try {
+            return session.get(GiuHangPos.class, id);
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public GiuHangPos themGiuHangPos(GiuHangPos giuHangPos) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            session.persist(giuHangPos);
+            giaoDich.commit();
+            return giuHangPos;
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public GiuHangPos capNhatGiuHangPos(GiuHangPos giuHangPos) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            GiuHangPos daLuu = (GiuHangPos) session.merge(giuHangPos);
+            giaoDich.commit();
+            return daLuu;
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public void xoaGiuHangPos(Long id) {
+        Session session = moSession();
+        Transaction giaoDich = null;
+        try {
+            giaoDich = session.beginTransaction();
+            GiuHangPos canXoa = session.get(GiuHangPos.class, id);
+            if (canXoa != null) {
+                session.remove(canXoa);
+            }
+            giaoDich.commit();
+        } catch (RuntimeException loi) {
+            hoanTac(giaoDich);
+            throw loi;
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
+    public long demGiuHangPos() {
+        Session session = moSession();
+        try {
+            return session.createQuery("select count(x) from GiuHangPos x", Long.class).uniqueResult();
         } finally {
             session.close();
         }

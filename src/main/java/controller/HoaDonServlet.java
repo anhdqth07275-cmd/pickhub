@@ -34,7 +34,7 @@ public class HoaDonServlet extends BaseServlet {
                 .kichThuoc(10);
 
         // note code nhu nay nhe ban: GIO_HANG la gio hang cua khach, chua phai don -> chi hien khi admin chu dong chon loc "Gio hang"
-        if (trangThai.isEmpty()) loc.dieuKienThem("x.trangThai <> 'GIO_HANG'");
+        if (trangThai.isEmpty()) loc.dieuKienThem("x.trangThai not in ('GIO_HANG','CHO_THANH_TOAN')");
 
         PhanTrang<HoaDon> pt = hoaDonRepo.timKiem(loc);
         req.setAttribute("pt", pt);

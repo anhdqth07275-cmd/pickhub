@@ -10,6 +10,8 @@ import com.pickhub.entity.HoaDon;
 import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.KhachHang;
 import com.pickhub.repository.IChiTietSanPhamRepository;
+import com.pickhub.repository.IGiuTonKhoRepository;
+import com.pickhub.repository.impl.GiuTonKhoRepository;
 import com.pickhub.repository.IHoaDonRepository;
 import com.pickhub.repository.IKhachHangRepository;
 import com.pickhub.repository.impl.ChiTietSanPhamRepository;
@@ -42,11 +44,12 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
     private final IChiTietSanPhamRepository chiTietSanPhamRepository = new ChiTietSanPhamRepository();
     private final IKhachHangRepository khachHangRepository = new KhachHangRepository();
     private final IHoaDonRepository hoaDonRepository = new HoaDonRepository();
+    private final IGiuTonKhoRepository giuTonKhoRepository = new GiuTonKhoRepository();
     private final IKhuyenMaiService khuyenMaiService = new KhuyenMaiServiceImpl();
     private final IPhieuGiamGiaService phieuGiamGiaService = new PhieuGiamGiaServiceImpl();
 
     @Override
-    public HoaDon thanhToan(Long maNhanVien, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
+    public HoaDon thanhToan(Long maNhanVien, String khoaGioHang, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
                             String tenKhach, String soDienThoaiKhach, String ghiChu) {
 
         // ---- 1. kiem tra dau vao ----
@@ -67,6 +70,11 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         }
         if (ghiChuSach.length() > 500) {
             throw new NghiepVuException("Ghi chú tối đa 500 ký tự");
+        }
+
+        String khoa = khoaGioHang == null ? "" : khoaGioHang.trim();
+        if (!khoa.isEmpty() && !khoa.matches("^[A-Za-z0-9_-]{8,40}$")) {
+            throw new NghiepVuException("Mã giỏ hàng không hợp lệ, vui lòng tải lại trang");
         }
 
         // ---- 2. gop cac dong trung mat hang (CSDL khong cho 1 mat hang xuat hien 2 lan trong 1 hoa don) ----
@@ -91,16 +99,20 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         }
         Map<Long, KetQuaGiaDTO> bangGia = khuyenMaiService.tinhGiaNhieuMatHang(matHangThat);
 
+        // note code nhu nay nhe ban: ton kho DA bi tru luc them vao gio POS, nen hang kha dung cho hoa don nay = ton trong DB + phan gio nay dang giu
+        Map<Long, Integer> dangGiu = khoa.isEmpty() ? new java.util.HashMap<Long, Integer>() : giuTonKhoRepository.layGiuTheoKhoa(khoa);
         List<HoaDonChiTiet> dongHoaDon = new ArrayList<HoaDonChiTiet>();
         BigDecimal tamTinh = BigDecimal.ZERO;
         for (ChiTietSanPham matHang : matHangThat) {
             int soLuong = soLuongTheoMatHang.get(matHang.getMaChiTietSanPham());
             String tenMatHang = matHang.getSanPham().getTenSanPham();
-            if (!"DANG_BAN".equals(matHang.getTrangThai())) {
+            if ("NGUNG_BAN".equals(matHang.getTrangThai())) {
                 throw new NghiepVuException("\"" + tenMatHang + "\" (" + matHang.getMaHang() + ") hiện không bán");
             }
-            if (matHang.getSoLuongTon() < soLuong) {
-                throw new NghiepVuException("\"" + tenMatHang + "\" (" + matHang.getMaHang() + ") chỉ còn " + matHang.getSoLuongTon() + " cái");
+            Integer giu = dangGiu.get(matHang.getMaChiTietSanPham());
+            int khaDung = (matHang.getSoLuongTon() == null ? 0 : matHang.getSoLuongTon()) + (giu == null ? 0 : giu);
+            if (khaDung < soLuong) {
+                throw new NghiepVuException("\"" + tenMatHang + "\" (" + matHang.getMaHang() + ") chỉ còn " + khaDung + " cái");
             }
             KetQuaGiaDTO gia = bangGia.get(matHang.getMaChiTietSanPham());
 
@@ -177,8 +189,8 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         hoaDon.setTienKhachDua(khachDua);
         hoaDon.setTienThua(tienThua);
 
-        // ---- 7. luu trong 1 giao dich: tru ton + hoa don + dong + cac khoan thanh toan + lich su ----
-        return hoaDonRepository.luuHoaDonTaiQuay(hoaDon, dongHoaDon, dongThanhToan, maNhanVien);
+        // ---- 7. luu trong 1 giao dich (KHONG tru ton lan hai): doi chieu giu + hoa don + dong + cac khoan thanh toan + lich su ----
+        return hoaDonRepository.luuHoaDonTaiQuayDaGiuTon(hoaDon, dongHoaDon, dongThanhToan, maNhanVien, khoa);
     }
 
     /** Ma hoa don dang HDyyMMddHHmmss + 2 so ngau nhien (toi da 20 ky tu theo cot maTraCuu). */

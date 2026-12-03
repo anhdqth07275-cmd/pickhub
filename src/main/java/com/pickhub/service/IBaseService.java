@@ -19,6 +19,7 @@ import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
 import com.pickhub.entity.ChiTietThanhToanHoaDon;
+import com.pickhub.entity.GiuHangPos;
 
 import java.util.List;
 
@@ -179,4 +180,12 @@ public interface IBaseService {
     ChiTietThanhToanHoaDon capNhatChiTietThanhToanHoaDon(ChiTietThanhToanHoaDon chiTietThanhToanHoaDon);
     void xoaChiTietThanhToanHoaDon(Long id);
     long demChiTietThanhToanHoaDon();
+
+    // ---------- GiuHangPos ----------
+    List<GiuHangPos> layTatCaGiuHangPos();
+    GiuHangPos timGiuHangPosTheoId(Long id);
+    GiuHangPos themGiuHangPos(GiuHangPos giuHangPos);
+    GiuHangPos capNhatGiuHangPos(GiuHangPos giuHangPos);
+    void xoaGiuHangPos(Long id);
+    long demGiuHangPos();
 }

@@ -28,6 +28,11 @@
         <div class="phai">
             <span id="dong-ho"></span>
             <span>👤 <b><c:out value="${sessionScope.nhanVien.hoTen}"/></b></span>
+            <%-- note code nhu nay nhe ban: chi hien khi vao POS tu trang Quan ly (co session taiKhoan) va khong phai NHAN_VIEN --%>
+            <c:if test="${not empty sessionScope.taiKhoan && sessionScope.taiKhoan.vaiTro != 'NHAN_VIEN'}">
+                <a href="${ctx}/wp-admin">← Về trang Quản lý</a>
+            </c:if>
+            <a href="#" id="btn-hd-cho" title="Hóa đơn đang chờ thanh toán">Hóa đơn chờ (<b id="so-hd-cho">0</b>)</a>
             <a href="${ctx}/pos/hoa-don" target="_blank">Hóa đơn đã bán</a>
             <a href="${ctx}/dang-xuat">Đăng xuất</a>
         </div>
@@ -137,11 +142,15 @@
                         <input id="o-ghichu" class="rong2" type="text" placeholder="Ghi chú hóa đơn" maxlength="500">
                     </div>
                 </details>
-                <button class="btn lime btn-tra" id="btn-tra" type="button">THANH TOÁN (F8)</button>
-                <div style="display:flex;gap:8px;margin-top:8px">
-                    <button class="btn line sm" id="btn-xoa-hd" type="button" style="flex:1">Xóa hóa đơn</button>
+                <%-- note code nhu nay nhe ban: F9 luu gio hien tai xuong database thanh hoa don CHO_THANH_TOAN (ton kho van duoc giu), xem popup "Hoa don cho" tren Header --%>
+                <div class="hang-nut-tra">
+                    <button class="btn line btn-luu-cho" id="btn-luu-cho" type="button">Lưu hóa đơn chờ (F9)</button>
+                    <button class="btn lime btn-tra" id="btn-tra" type="button">THANH TOÁN (F8)</button>
                 </div>
-                <div class="phim-tat">Alt+N hóa đơn mới · F2 tìm kiếm · F8 thanh toán / hoàn tất</div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                    <button class="btn line sm" id="btn-xoa-hd" type="button" style="flex:1">Hủy đơn / Xóa giỏ hàng</button>
+                </div>
+                <div class="phim-tat">Alt+N hóa đơn mới · F2 tìm kiếm · F8 thanh toán / hoàn tất · F9 lưu hóa đơn chờ</div>
             </div>
         </aside>
     </div>
@@ -206,6 +215,19 @@
             <button class="btn lime" id="tc-in" type="button">🖨 In hóa đơn</button>
             <button class="btn line" id="tc-moi" type="button">Bán tiếp (Esc)</button>
         </div>
+    </div>
+</div>
+<%-- ================= POPUP HOA DON CHO =================
+     note code nhu nay nhe ban: khung rong, noi dung do pos.js ve (moHoaDonCho / veHoaDonCho) tu API GET /pos/api/hoa-don-cho.
+     Moi dong co 2 thao tac: "Mo lai" (dua len 1 tab de tiep tuc thanh toan) va "Xoa" (huy, hoan ton kho). Esc hoac bam ra ngoai de dong. --%>
+<div class="lop-phu" id="lop-cho">
+    <div class="hop-vc">
+        <div class="vc-dau">
+            <h2>🕒 Hóa đơn chờ</h2>
+            <button type="button" class="vc-dong" id="cho-dong" title="Đóng (Esc)">✕</button>
+        </div>
+        <div class="vc-ghi-chu">Hàng trong hóa đơn chờ vẫn được giữ trong kho cho đến khi thanh toán hoặc xóa.</div>
+        <div class="vc-ds" id="cho-ds"></div>
     </div>
 </div>
 <%-- ================= POPUP XEM VA CHON VOUCHER =================

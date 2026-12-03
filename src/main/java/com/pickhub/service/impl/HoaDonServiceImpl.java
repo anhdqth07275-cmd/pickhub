@@ -47,7 +47,7 @@ public class HoaDonServiceImpl extends BaseServiceImpl implements IHoaDonService
     @Override
     public HoaDon timHoaDonTaiQuayTheoId(Long maHoaDon) {
         HoaDon hoaDon = timHoaDonTheoId(maHoaDon);
-        if (hoaDon == null || !"TAI_QUAY".equals(hoaDon.getKenhBan())) {
+        if (hoaDon == null || !"TAI_QUAY".equals(hoaDon.getKenhBan()) || "CHO_THANH_TOAN".equals(hoaDon.getTrangThai())) {
             return null;
         }
         return hoaDon;

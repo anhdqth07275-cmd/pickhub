@@ -76,7 +76,7 @@ public class ThongKeService {
 
         // ---- cac bang ----
         // note code nhu nay nhe ban: don gan day khong lay GIO_HANG (gio hang chua phai don hang)
-        tq.donGanDay = hoaDonRepo.layCoDieuKien("x.trangThai <> 'GIO_HANG'", "x.ngayDatHang desc", 5);
+        tq.donGanDay = hoaDonRepo.layCoDieuKien("x.trangThai not in ('GIO_HANG','CHO_THANH_TOAN')", "x.ngayDatHang desc", 5);
         tq.tonKhoThap = chiTietRepo.layCoDieuKien(TON_THAP, "x.soLuongTon asc", 5);
         tq.topBanChay = thongKeRepo.topBanChay(5);
         tq.thongKeBang = demCacBang();     // 18 bang, bam vao o nao thi mo trang quan ly cua bang do

@@ -9,6 +9,7 @@ import com.pickhub.service.impl.BanHangTaiQuayServiceImpl;
 import com.pickhub.util.DinhDangUtil;
 import com.pickhub.util.JsonUtil;
 import com.pickhub.util.NghiepVuException;
+import com.pickhub.util.PhienPosUtil;
 import com.pickhub.util.ServletUtil;
 import com.pickhub.util.ThanhToanUtil;
 import jakarta.servlet.annotation.WebServlet;
@@ -26,7 +27,7 @@ import java.util.Set;
 
 /**
  * Thanh toan hoa don tai quay: POST /pos/api/thanh-toan
- * Tham so: dong ("maMatHang:soLuong,maMatHang:soLuong"), maGiamGia, tenKhach, sdtKhach, ghiChu, maYeuCau
+ * Tham so: khoaGioHang (ma tab hoa don, ton kho da duoc giu luc them vao gio), dong ("maMatHang:soLuong,maMatHang:soLuong"), maGiamGia, tenKhach, sdtKhach, ghiChu, maYeuCau
  * va cac khoan THANH TOAN CHIA DOI (bo trong khoan nao khach khong tra bang hinh thuc do):
  *   tienMat (khach dua), tienChuyenKhoan, tienQuetThe, thamChieuCK (ma giao dich), thamChieuThe (4 so cuoi the).
  * Gia KHONG gui len - server tu tinh lai tu database.
@@ -41,17 +42,21 @@ public class PosThanhToanServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest yeuCau, HttpServletResponse phanHoi) throws IOException {
+        NhanVien nhanVien = PhienPosUtil.layNhanVien(yeuCau);      // null-safe: het phien thi tra 401 thay vi NullPointerException
+        if (nhanVien == null) {
+            PhienPosUtil.guiHetPhien(phanHoi);
+            return;
+        }
         String maYeuCau = ServletUtil.docChuoi(yeuCau, "maYeuCau");
         if (!maYeuCau.isEmpty() && !DA_XU_LY.add(maYeuCau)) {
             ServletUtil.guiJson(phanHoi, 200, JsonUtil.loi("Hóa đơn này đã được thanh toán rồi, không gửi lại lần nữa"));
             return;
         }
         try {
-            NhanVien nhanVien = (NhanVien) yeuCau.getSession().getAttribute("nhanVien");
             List<DongBanDTO> dong = docDanhSachDong(ServletUtil.docChuoi(yeuCau, "dong"));
             List<KhoanThanhToanDTO> cacKhoan = docCacKhoanThanhToan(yeuCau);
 
-            HoaDon hoaDon = banHangService.thanhToan(nhanVien.getMaNhanVien(), dong, ServletUtil.docChuoi(yeuCau, "maGiamGia"),
+            HoaDon hoaDon = banHangService.thanhToan(nhanVien.getMaNhanVien(), ServletUtil.docChuoi(yeuCau, "khoaGioHang"), dong, ServletUtil.docChuoi(yeuCau, "maGiamGia"),
                     cacKhoan, ServletUtil.docChuoi(yeuCau, "tenKhach"),
                     ServletUtil.docChuoi(yeuCau, "sdtKhach"), ServletUtil.docChuoi(yeuCau, "ghiChu"));
 
@@ -67,6 +72,11 @@ public class PosThanhToanServlet extends HttpServlet {
             DA_XU_LY.remove(maYeuCau);
             loi.printStackTrace();
             // note code nhu nay nhe ban: loi do CSDL chua duoc cap nhat (thieu bang ChiTietThanhToanHoaDon / rang buoc NHIEU_HINH_THUC) thi bao ro cach khac phuc
+            String thieuSql06 = PhienPosUtil.thongBaoThieuCauTruc(loi);
+            if (thieuSql06 != null) {
+                ServletUtil.guiJson(phanHoi, 500, JsonUtil.loi(thieuSql06));
+                return;
+            }
             if (thieuCauTrucThanhToanChiaDoi(loi)) {
                 ServletUtil.guiJson(phanHoi, 500, JsonUtil.loi("CSDL chưa được cập nhật cho thanh toán chia đôi. Hãy chạy file sql/03_Migration_ThanhToanChiaDoi.sql trong SQL Server rồi thử lại."));
                 return;

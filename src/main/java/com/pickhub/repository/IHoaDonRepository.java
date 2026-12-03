@@ -18,6 +18,15 @@ public interface IHoaDonRepository extends IBaseRepository {
      */
     HoaDon luuHoaDonTaiQuay(HoaDon hoaDon, List<HoaDonChiTiet> danhSachDong, List<ChiTietThanhToanHoaDon> danhSachThanhToan, Long maNhanVien);
 
+    /**
+     * Luu hoa don ban tai quay khi TON KHO DA DUOC TRU o buoc them vao gio POS (bang GiuHangPos), TRONG 1 GIAO DICH DUY NHAT:
+     * doi chieu phan da giu cua gio `khoaGioHang` voi cac dong hoa don (chi tru / hoan phan CHENH LECH, thuong la 0) -> them hoa don
+     * -> cac dong chi tiet -> cac khoan thanh toan -> lich su -> xoa dong giu. KHONG tru ton lan thu hai.
+     * khoaGioHang rong (may POS cu chua giu hang) thi tru ton nhu truoc.
+     */
+    HoaDon luuHoaDonTaiQuayDaGiuTon(HoaDon hoaDon, List<HoaDonChiTiet> danhSachDong, List<ChiTietThanhToanHoaDon> danhSachThanhToan,
+                                    Long maNhanVien, String khoaGioHang);
+
     List<HoaDonChiTiet> timDongTheoHoaDon(Long maHoaDon);
 
     /** Cac khoan thanh toan cua 1 hoa don (de in hoa don chia doi). */

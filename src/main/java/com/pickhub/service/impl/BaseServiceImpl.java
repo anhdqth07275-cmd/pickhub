@@ -19,6 +19,7 @@ import com.pickhub.entity.HoaDonChiTiet;
 import com.pickhub.entity.LichSuTrangThaiHoaDon;
 import com.pickhub.entity.SuDungPhieuGiamGia;
 import com.pickhub.entity.ChiTietThanhToanHoaDon;
+import com.pickhub.entity.GiuHangPos;
 import com.pickhub.repository.IBaseRepository;
 import com.pickhub.repository.impl.BaseRepository;
 import com.pickhub.service.IBaseService;
@@ -620,5 +621,36 @@ public class BaseServiceImpl implements IBaseService {
     @Override
     public long demChiTietThanhToanHoaDon() {
         return baseRepository.demChiTietThanhToanHoaDon();
+    }
+
+    // ==================== GiuHangPos ====================
+    @Override
+    public List<GiuHangPos> layTatCaGiuHangPos() {
+        return baseRepository.layTatCaGiuHangPos();
+    }
+
+    @Override
+    public GiuHangPos timGiuHangPosTheoId(Long id) {
+        return baseRepository.timGiuHangPosTheoId(id);
+    }
+
+    @Override
+    public GiuHangPos themGiuHangPos(GiuHangPos giuHangPos) {
+        return baseRepository.themGiuHangPos(giuHangPos);
+    }
+
+    @Override
+    public GiuHangPos capNhatGiuHangPos(GiuHangPos giuHangPos) {
+        return baseRepository.capNhatGiuHangPos(giuHangPos);
+    }
+
+    @Override
+    public void xoaGiuHangPos(Long id) {
+        baseRepository.xoaGiuHangPos(id);
+    }
+
+    @Override
+    public long demGiuHangPos() {
+        return baseRepository.demGiuHangPos();
     }
 }

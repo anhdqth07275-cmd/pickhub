@@ -254,3 +254,16 @@ details.them-tt input.rong2 { grid-column: 1 / -1; }
 .tt-loi { color: var(--bad); font-weight: 700; font-size: 13px; min-height: 0; }
 .tt-nut { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
 .tt-nut .btn { padding: 13px; font-size: 16px; border-radius: 12px; }
+
+/* ===== Hoa don cho (F9) =====
+   note code nhu nay nhe ban: dung lai .lop-phu / .hop-vc / .vc-dau / .vc-ds co san; chi them 2 nut canh nhau va the .cho-dong */
+.hang-nut-tra { display: flex; gap: 8px; }
+.hang-nut-tra .btn-luu-cho { flex: 0 0 38%; padding: 14px 8px; font-size: 14px; border-radius: 12px; }
+.hang-nut-tra .btn-tra { flex: 1; width: auto; }
+#so-hd-cho { background: var(--lime); color: var(--navy); border-radius: 999px; padding: 0 7px; margin-left: 2px; }
+.cho-dong { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.cho-tt { min-width: 0; display: grid; gap: 3px; }
+.cho-luc { font-size: 12px; color: var(--muted); }
+.cho-goi-nho { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cho-so { font-size: 13px; }
+.cho-nut { display: flex; flex: none; gap: 6px; }
