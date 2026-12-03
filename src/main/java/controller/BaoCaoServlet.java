@@ -16,6 +16,8 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,14 +51,47 @@ public class BaoCaoServlet extends HttpServlet {
         // Thieu "menu" thi fn:contains(..., "") luon dung -> sidebar bung het moi nhom con.
         req.setAttribute("menu", "bao-cao");
         req.setAttribute("tieuDe", "Báo cáo kinh doanh");
-        d.forEach(req::setAttribute); // kpi, soSanh, chuoi, topSp, noiBat, nhanVien, coCau*, hoaDon, tuNgay, denNgay...
+        d.forEach(req::setAttribute); // kpi, soSanh, chuoi, topSp, noiBat, nhanVien, coCau*, coCauDanhMuc, hoaDon, tuNgay, denNgay...
         req.setAttribute("kenh", kenh);
         req.setAttribute("thangTopSp", d.get("thangTopSp").toString());
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> chuoi = (List<Map<String, Object>>) d.get("chuoi");
-        req.setAttribute("chartLabels", mapper.writeValueAsString(chuoi.stream().map(x -> x.get("nhan")).toArray()));
-        req.setAttribute("chartValues", mapper.writeValueAsString(chuoi.stream().map(x -> x.get("doanhThu")).toArray()));
+        req.setAttribute("chartData", jsonChoScript(duLieuBieuDo(d)));
         req.getRequestDispatcher("/trang-chu-backend/bao-cao.jsp").forward(req, resp);
+    }
+
+    // ---------------------------------------------------- du lieu cho Chart.js (1 doi tuong JSON duy nhat)
+    /** Gom du lieu 4 bieu do: cot+duong theo ngay/thang, Top san pham, doughnut danh muc, doughnut phuong thuc thanh toan. */
+    private static Map<String, Object> duLieuBieuDo(Map<String, Object> d) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("thoiGian", tach(ds(d, "chuoi"), "nhan", "doanhThu", "soDon"));
+        out.put("topSp", tach(ds(d, "topSp"), "maHang", "soLuong", "doanhThu", "tenSanPham"));
+        out.put("danhMuc", tach(ds(d, "coCauDanhMuc"), "ten", "doanhThu"));
+        out.put("thanhToan", tach(ds(d, "coCauThanhToan"), "ten", "doanhThu"));
+        return out;
+    }
+
+    /** Tach List<Map> thanh {nhan:[..], v1:[..], v2:[..], ten:[..]}: cot dau = nhan, cac cot sau lay theo ten khoa. */
+    private static Map<String, Object> tach(List<Map<String, Object>> ds, String khoaNhan, String... khoaGiaTri) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        List<Object> nhan = new ArrayList<>();
+        for (Map<String, Object> r : ds) nhan.add(r.get(khoaNhan));
+        m.put("nhan", nhan);
+        for (String k : khoaGiaTri) {
+            List<Object> v = new ArrayList<>();
+            for (Map<String, Object> r : ds) v.add(r.get(k));
+            m.put(k, v);
+        }
+        return m;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> ds(Map<String, Object> d, String khoa) {
+        Object o = d.get(khoa);
+        return o == null ? new ArrayList<Map<String, Object>>() : (List<Map<String, Object>>) o;
+    }
+
+    /** JSON nhung vao <script>: thay '<' '>' '&' bang ma Unicode (u003c...) de ten san pham co "</script>" khong pha vo trang. */
+    private String jsonChoScript(Object o) throws IOException {
+        return mapper.writeValueAsString(o).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026");
     }
 
     // ---------------------------------------------------- GET /wp-admin/bao-cao/top-san-pham?thang=yyyy-MM&kenh=

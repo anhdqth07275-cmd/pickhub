@@ -4,6 +4,21 @@
     /* ============ MAN HINH (dung bien --ph-* cua admin-glass.css) ============ */
     #baoCaoPage .print-head { display: none; }
     #baoCaoPage .stat small { display: block; opacity: .75; margin-top: 2px; }
+    /* the KPI: 4 the cao bang nhau, noi dung dai khong pha flex (min-width:0), tieu de + ten SP luon 1 dong */
+    #baoCaoPage .grid-4 { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); align-items: stretch; }   /* the so tien (1) va the ten SP (3) rong hon */
+    #baoCaoPage .stat strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #baoCaoPage .card.stat { gap: 10px; padding: 18px 16px; }
+    #baoCaoPage .stat .ico { width: 38px; height: 38px; border-radius: 12px; }
+    #baoCaoPage .stat strong { font-size: 24px; }   /* minmax(0,..): noi dung nowrap khong keo gian cot */
+    #baoCaoPage .card.stat { align-items: center; min-height: 112px; }
+    #baoCaoPage .stat > div:last-child { min-width: 0; flex: 1 1 auto; }
+    #baoCaoPage .stat .kpi-tieu { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #baoCaoPage .stat .kpi-tieu em { display: inline; font-style: normal; }
+    #baoCaoPage .card.stat span span { display: inline !important; }   /* span long nhau khong bi admin.css ep display:block */
+    #baoCaoPage .stat .kpi-ten { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; }
+    #baoCaoPage .tt-cell .tt-line { white-space: nowrap; font-size: 12px; line-height: 1.5; }   /* don chia doi: moi khoan 1 dong */
+    #baoCaoPage .chart-box { position: relative; width: 100%; }       /* khung bieu do Top SP: chieu cao do JS tinh theo so san pham */
     #baoCaoPage .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
     #baoCaoPage .head-row h3 { margin: 0; }
     #baoCaoPage .up { color: var(--ph-ok-fg, #11772f); } #baoCaoPage .down { color: var(--ph-bad-fg, #b01919); }
@@ -22,6 +37,30 @@
         border-radius: 12px; font: inherit; transition: border-color .2s, box-shadow .2s; }
     #baoCaoPage .bc-month:focus { outline: none; border-color: var(--ph-accent-fill); box-shadow: 0 0 0 4px var(--ph-ring); }
 
+    /* ============ DARK EMERALD GLASSMORPHISM (chi trong #baoCaoPage; gan lai bien --ph-* nen o nhap, bang, nhan chu tu dong sang tren nen toi) ============ */
+    #baoCaoPage { position: relative; isolation: isolate; padding: 24px; border-radius: 24px; color-scheme: dark;
+        --ph-ink: #e8f5ee; --ph-ink-2: #cfeadb; --ph-muted: #93b5a3; --ph-line: rgba(150, 255, 200, .11);
+        --ph-accent: #4ade80; --ph-accent-fill: #4ade80; --ph-accent-hover: #86efac; --ph-accent-fg: #04130b;
+        --ph-accent-soft: rgba(74, 222, 128, .14); --ph-accent-soft-2: rgba(74, 222, 128, .24); --ph-ring: rgba(74, 222, 128, .28);
+        --ph-field-bg: rgba(6, 20, 13, .55); --ph-field-border: rgba(150, 255, 200, .30);
+        --ph-ok-fg: #4ade80; --ph-bad-fg: #fb7185;
+        color: var(--ph-ink);
+        background: linear-gradient(160deg, #071a12 0%, #0a2418 52%, #06140d 100%); }
+    /* anh sang nen mo (ambient glow) phia sau lop kinh de backdrop-filter co chieu sau */
+    #baoCaoPage::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+        background: radial-gradient(520px 340px at 8% 6%, rgba(45, 212, 191, .20), transparent 70%),
+                    radial-gradient(560px 380px at 92% 22%, rgba(154, 205, 50, .15), transparent 70%),
+                    radial-gradient(620px 420px at 30% 96%, rgba(16, 185, 129, .16), transparent 70%); }
+    #baoCaoPage .card { background: linear-gradient(145deg, rgba(255, 255, 255, .065) 0%, rgba(255, 255, 255, .02) 100%);
+        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, .12); border-top-color: rgba(154, 205, 50, .32); border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08);
+        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+    #baoCaoPage .card:hover { transform: translateY(-2px); border-color: rgba(154, 205, 50, .45);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .1); }
+    #baoCaoPage .card.table-wrap:hover, #baoCaoPage .toolbar.card:hover { transform: none; }   /* bang rong / thanh loc: khong nhay khi di chuot */
+    #baoCaoPage .section-title { color: var(--ph-ink); }
+
     /* nhip dieu: 4 the KPI | (bieu do + top 10) | (nhan vien + co cau) | hoa don */
     #baoCaoPage .grid-4, #baoCaoPage .grid-2e, #baoCaoPage .bc-split { gap: 24px; margin-bottom: 24px; }
     #baoCaoPage .bc-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
@@ -35,6 +74,7 @@
     #baoCaoPage .tbl .sku { white-space: nowrap; min-width: 190px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 1100px) {
         #baoCaoPage .bc-split { grid-template-columns: minmax(0, 1fr); }
+        #baoCaoPage .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* man hinh hep: 2 the / hang nhu admin.css */
         #baoCaoPage .tb-search { flex-basis: 100%; }
         #baoCaoPage .tb-actions { margin-left: 0; }
     }
@@ -55,19 +95,22 @@
             backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; text-shadow: none !important; }
         #baoCaoPage, #baoCaoPage * { overflow: visible !important; background: #fff !important; color: #111 !important; border-color: #ddd !important; }
 
-        #baoCaoPage { width: 100% !important; max-width: 100% !important; font-size: 9pt; }
+        #baoCaoPage { width: 100% !important; max-width: 100% !important; font-size: 9pt; padding: 0 !important; border-radius: 0 !important; background: #fff !important; }
+        #baoCaoPage::before { display: none !important; }
         #baoCaoPage .print-head { display: block; text-align: center; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid #111; }
         #baoCaoPage .print-head h1 { font-size: 16pt; margin: 0 0 4px; }
         #baoCaoPage .print-head p { font-size: 9pt; margin: 0; color: #444 !important; }
 
         /* media (max-width:1100px) cua admin.css van ap dung khi in -> ep lai bo cuc */
-        #baoCaoPage .grid-4 { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; margin-bottom: 10px !important; }
+        #baoCaoPage .grid-4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 10px !important; }
         #baoCaoPage .bc-split, #baoCaoPage .grid-2e { display: block !important; margin: 0 !important; }
-        #baoCaoPage .card { border: 1px solid #ddd !important; border-radius: 6px !important; padding: 8px 10px !important; margin: 0 0 10px !important;
+        #baoCaoPage .card { background: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+            box-shadow: none !important; border: 1px solid #d1d5db !important; border-radius: 6px !important; padding: 8px 10px !important; margin: 0 0 10px !important;
             width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
         #baoCaoPage .stat { gap: 6px; }
         #baoCaoPage .stat .ico { display: none !important; }
         #baoCaoPage .stat strong { font-size: 12pt !important; }
+        #baoCaoPage .stat .kpi-ten, #baoCaoPage .stat .kpi-tieu { white-space: normal !important; }   /* in: cho xuong dong, khong cat ... */
         #baoCaoPage .stat span { font-size: 8pt !important; }
         #baoCaoPage .stat small, #baoCaoPage .muted { font-size: 7.5pt !important; color: #555 !important; opacity: 1; }
         #baoCaoPage h3 { font-size: 11pt; margin: 0 0 6px; break-after: avoid; page-break-after: avoid; }
@@ -143,7 +186,9 @@
     </div>
     <div class="card stat">
         <div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
-        <div><span>Lợi nhuận gộp ước tính</span><strong>${ph:tien(kpi.loiNhuan)}</strong><small>Biên ${kpi.bienLoiNhuan}% (giá vốn ước tính 70%)</small></div>
+        <div><span class="kpi-tieu">SP bán chạy (T<em id="kpiBanChayThang">${fn:substring(thangTopSp, 5, 7)}/${fn:substring(thangTopSp, 0, 4)}</em>)</span>
+            <strong class="kpi-ten" id="kpiBanChayTen" title="<c:out value="${empty noiBat.soLuongCaoNhat ? '' : noiBat.soLuongCaoNhat.tenSanPham}"/>"><c:out value="${empty noiBat.soLuongCaoNhat ? '—' : noiBat.soLuongCaoNhat.tenSanPham}"/></strong>
+            <small id="kpiBanChayChiTiet"><c:if test="${not empty noiBat.soLuongCaoNhat}">Đã bán: ${noiBat.soLuongCaoNhat.soLuong} sp · ${ph:tien(noiBat.soLuongCaoNhat.doanhThu)}</c:if></small></div>
     </div>
     <div class="card stat">
         <div class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg></div>
@@ -154,7 +199,7 @@
 
 <div class="bc-split">
     <div class="card">
-        <div class="chart-head"><h3>Biến động doanh thu ${theoThang ? '(theo tháng)' : '(theo ngày)'}</h3></div>
+        <div class="chart-head"><h3>Doanh thu &amp; số đơn ${theoThang ? '(theo tháng)' : '(theo ngày)'}</h3></div>
         <canvas id="bieuDo" height="150"></canvas>
     </div>
 
@@ -176,6 +221,27 @@
         </table>
         </div>
     </div>
+</div>
+
+<div class="grid-2e">
+    <div class="card">
+        <h3>Tỷ trọng doanh thu theo danh mục</h3>
+        <canvas id="bdDanhMuc" height="150"></canvas>
+        <p class="muted" id="bdDanhMucRong" style="display:none">Không có dữ liệu trong kỳ</p>
+        <p class="muted">Tính theo thành tiền sản phẩm, chưa trừ phiếu giảm giá của hóa đơn.</p>
+    </div>
+    <div class="card">
+        <h3>Cơ cấu phương thức thanh toán</h3>
+        <canvas id="bdThanhToan" height="150"></canvas>
+        <p class="muted" id="bdThanhToanRong" style="display:none">Không có dữ liệu trong kỳ</p>
+        <p class="muted">Đơn online chưa ghi nhận phương thức nên nằm ở nhóm riêng.</p>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:24px">
+    <div class="chart-head"><h3>Top sản phẩm bán chạy – tháng <span id="thangTopSpNhan"></span></h3></div>
+    <div class="chart-box" id="bdTopSpBox" style="height:200px"><canvas id="bdTopSp"></canvas></div>
+    <p class="muted" id="bdTopSpRong" style="display:none">Không có dữ liệu trong tháng này</p>
 </div>
 
 <div class="grid-2e">
@@ -233,7 +299,10 @@
                 <td>${h.soDienThoai}</td>
                 <td>${h.kenhBan}</td>
                 <td><c:out value="${empty h.nhanVien ? '—' : h.nhanVien}"/></td>
-                <td>${h.phuongThuc}</td>
+                <td class="tt-cell"><c:choose>
+                    <c:when test="${h.thanhToanChiTiet.size() > 1}"><c:forEach items="${h.thanhToanChiTiet}" var="khoan"><div class="tt-line"><c:out value="${khoan}"/></div></c:forEach></c:when>
+                    <c:otherwise><c:out value="${h.phuongThuc}"/></c:otherwise>
+                </c:choose></td>
                 <td class="num">${ph:tien(h.tongTien)}</td>
                 <td class="num">${ph:tien(h.soTienGiam)}</td>
                 <td><span class="badge ${h.trangThai}">${ph:nhan(h.trangThai)}</span></td>
@@ -252,12 +321,95 @@
     const vnd = n => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+    // ---- du lieu 4 bieu do do BaoCaoServlet dua vao (1 doi tuong JSON, da thoat < > &)
+    const DATA = ${chartData};
+    const so = n => new Intl.NumberFormat('vi-VN').format(n);
+    // ---- chat lieu "kinh": bang mau RGB (alpha gan luc ve), tooltip kinh toi chung, luoi dut mo, an vien truc
+    const MAU_RGB = ['154,205,50', '56,189,248', '245,165,36', '244,114,128', '167,139,250', '45,212,191', '244,114,182', '148,163,184'];
+    const rgba = (i, a) => 'rgba(' + MAU_RGB[i % MAU_RGB.length] + ',' + a + ')';
+    let dangIn = false;                                                // true khi dang in A4 -> chu / luoi doi sang mau toi
+    const luoi = () => ({ color: () => dangIn ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.06)', borderDash: [4, 4] });
+    Chart.defaults.color = '#cfeadb';
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: 'rgba(10, 25, 18, 0.88)', borderColor: 'rgba(154, 205, 50, 0.45)', borderWidth: 1,
+        cornerRadius: 10, padding: 12, titleColor: '#e8f5ee', bodyColor: '#cfeadb', boxPadding: 4 });
+    // gradient doc (cot dung): dinh dam -> day gan trong suot; gradient ngang (cot ngang): trai nhat -> phai dam
+    function gradDoc(c) { const a = c.chart.chartArea; if (!a) return rgba(0, .6);
+        const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(154,205,50,0.8)'); g.addColorStop(1, 'rgba(154,205,50,0.12)'); return g; }
+    function gradNgang(c) { const a = c.chart.chartArea; if (!a) return rgba(0, .6);
+        const g = c.chart.ctx.createLinearGradient(a.left, 0, a.right, 0); g.addColorStop(0, 'rgba(154,205,50,0.22)'); g.addColorStop(1, 'rgba(154,205,50,0.85)'); return g; }
+
+    // 1) Cot + duong: doanh thu (cot kinh, truc trai) va so don (duong cyan, truc phai) theo ngay / thang
     const chart = new Chart(document.getElementById('bieuDo'), {
         type: 'bar',
-        data: { labels: ${chartLabels}, datasets: [{ label: 'Doanh thu thuần', data: ${chartValues}, backgroundColor: '#9acd32' }] },
-        options: { plugins: { tooltip: { callbacks: { label: c => vnd(c.parsed.y) } } },
-                   scales: { y: { beginAtZero: true, ticks: { callback: v => new Intl.NumberFormat('vi-VN').format(v) } } } }
+        data: { labels: DATA.thoiGian.nhan, datasets: [
+            { type: 'bar', label: 'Doanh thu thuần', data: DATA.thoiGian.doanhThu, backgroundColor: gradDoc, borderColor: '#b4ec3e', borderWidth: 1.5,
+              borderRadius: 6, borderSkipped: 'bottom', yAxisID: 'y', order: 2 },
+            { type: 'line', label: 'Số đơn thành công', data: DATA.thoiGian.soDon, borderColor: '#38bdf8', backgroundColor: '#38bdf8',
+              tension: .3, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#38bdf8', pointBorderColor: 'rgba(13,31,22,0.9)', pointBorderWidth: 2,
+              yAxisID: 'y1', order: 1 }] },
+        options: { interaction: { mode: 'index', intersect: false },
+                   plugins: { tooltip: { callbacks: { label: c => c.dataset.yAxisID === 'y1' ? c.dataset.label + ': ' + so(c.parsed.y) : c.dataset.label + ': ' + vnd(c.parsed.y) } } },
+                   scales: { x: { grid: { display: false }, border: { display: false } },
+                             y: { beginAtZero: true, grid: luoi(), border: { display: false }, ticks: { callback: v => so(v) } },
+                             y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, border: { display: false }, ticks: { precision: 0 } } } }
     });
+
+    // 2) + 3) Doughnut kinh: danh muc san pham, phuong thuc thanh toan (khong co du lieu -> an canvas, hien dong thong bao)
+    function veDoughnut(idCanvas, nhan, giaTri) {
+        const cv = document.getElementById(idCanvas);
+        if (!giaTri.some(v => Number(v) > 0)) { cv.style.display = 'none'; document.getElementById(idCanvas + 'Rong').style.display = ''; return null; }
+        const tong = giaTri.reduce((a, b) => a + Number(b), 0);
+        return new Chart(cv, { type: 'doughnut',
+            data: { labels: nhan, datasets: [{ data: giaTri, backgroundColor: nhan.map((_, i) => rgba(i, 0.85)),
+                                               borderColor: 'rgba(13, 31, 22, 0.85)', borderWidth: 2, hoverOffset: 8 }] },
+            options: { aspectRatio: 1.8, cutout: '58%', layout: { padding: 10 }, plugins: { legend: { position: 'right' },
+                tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + vnd(c.parsed) + ' (' + (c.parsed * 100 / tong).toFixed(1) + '%)' } } } } });
+    }
+    const bdDanhMuc = veDoughnut('bdDanhMuc', DATA.danhMuc.nhan, DATA.danhMuc.doanhThu);
+    const bdThanhToan = veDoughnut('bdThanhToan', DATA.thanhToan.nhan, DATA.thanhToan.doanhThu);
+
+    // 4) Cot ngang kinh: Top san pham ban chay theo so luong (thanh co dinh 26px, gradient trai -> phai)
+    let spTen = DATA.topSp.tenSanPham, spDoanhThu = DATA.topSp.doanhThu, spSku = DATA.topSp.nhan;
+    const cat = (t, n) => { t = String(t || ''); return t.length > n ? t.substring(0, n - 1) + '…' : t; };
+    const nhanSpTop = () => spSku.map((sku, i) => [cat(spTen[i], 28), sku]);
+    const veSoLuong = { id: 'veSoLuong', afterDatasetsDraw(c) {
+        const ds = c.data.datasets[0], meta = c.getDatasetMeta(0), g = c.ctx;
+        g.save(); g.fillStyle = Chart.defaults.color; g.font = '700 13px sans-serif'; g.textBaseline = 'middle';
+        meta.data.forEach((bar, i) => g.fillText(ds.data[i] + ' sp', bar.x + 8, bar.y));
+        g.restore();
+    } };
+    const bdTopSp = new Chart(document.getElementById('bdTopSp'), {
+        type: 'bar',
+        data: { labels: nhanSpTop(), datasets: [{ label: 'Số lượng bán', data: DATA.topSp.soLuong, backgroundColor: gradNgang,
+                                                  borderColor: '#b4ec3e', borderWidth: 1.5, barThickness: 26, maxBarThickness: 26, borderRadius: 6 }] },
+        options: { indexAxis: 'y', maintainAspectRatio: false, layout: { padding: { right: 56 } },
+                   plugins: { legend: { display: false },
+                              tooltip: { callbacks: { title: it => (spTen[it[0].dataIndex] || '') + ' (' + (spSku[it[0].dataIndex] || '') + ')',
+                                                      label: c => 'Đã bán: ' + so(c.parsed.x) + ' sp | Doanh thu: ' + vnd(spDoanhThu[c.dataIndex] || 0) } } },
+                   scales: { x: { beginAtZero: true, ticks: { precision: 0 }, suggestedMax: 5, grid: luoi(), border: { display: false } },
+                             y: { ticks: { autoSkip: false, font: { size: 12 } }, grid: { display: false }, border: { display: false } } } },
+        plugins: [veSoLuong]
+    });
+    // chieu cao khung theo so san pham (toi thieu 160px); truc X toi thieu 5 va chua 20% khoang trong
+    function capNhatTopSp() {
+        const n = spSku.length, max = Math.max.apply(null, bdTopSp.data.datasets[0].data.concat([0]));
+        document.getElementById('bdTopSpBox').style.height = Math.max(160, 70 + n * 46) + 'px';
+        bdTopSp.options.scales.x.suggestedMax = Math.max(5, Math.ceil(max * 1.2));
+        bdTopSp.update(); bdTopSp.resize();
+    }
+    // in A4: nen trang -> chu / luoi chart doi sang mau toi, in xong tra lai
+    function doiMauIn(in_) {
+        dangIn = in_; Chart.defaults.color = in_ ? '#111111' : '#cfeadb';
+        [chart, bdTopSp, bdDanhMuc, bdThanhToan].forEach(c => { if (c) c.update('none'); });
+    }
+    const dmyThang = v => v ? v.split('-').reverse().join('/') : '';
+    function hienTopSp(co) {
+        document.getElementById('bdTopSpBox').style.display = co ? '' : 'none';
+        document.getElementById('bdTopSpRong').style.display = co ? 'none' : '';
+    }
+    hienTopSp(DATA.topSp.nhan.length > 0);
+    capNhatTopSp();
+    document.getElementById('thangTopSpNhan').textContent = dmyThang(document.getElementById('thangTopSp').value);
 
     // dau trang in + ep bieu do vua kho A4 (~680px) roi tra lai sau khi in
     const dmy = v => v ? v.split('-').reverse().join('/') : '';
@@ -265,8 +417,14 @@
         document.getElementById('inKy').textContent = 'Kỳ báo cáo: ' + dmy(form.tuNgay.value) + ' – ' + dmy(form.denNgay.value)
             + '  |  Kênh: ' + form.kenh.selectedOptions[0].text + '  |  In lúc: ' + new Date().toLocaleString('vi-VN');
     }
-    window.addEventListener('beforeprint', () => { capNhatKyIn(); chart.resize(680, 250); });
-    window.addEventListener('afterprint', () => chart.resize());
+    window.addEventListener('beforeprint', () => {
+        capNhatKyIn(); doiMauIn(true); chart.resize(680, 250); bdTopSp.resize(680, Math.max(160, 70 + spSku.length * 46));
+        [bdDanhMuc, bdThanhToan].forEach(c => { if (c) c.resize(330, 200); });
+    });
+    window.addEventListener('afterprint', () => {
+        doiMauIn(false);
+        [chart, bdTopSp, bdDanhMuc, bdThanhToan].forEach(c => { if (c) c.resize(); });
+    });
     capNhatKyIn();
 
     // doi thang Top 10 san pham (giu nguyen kenh dang loc), khong reload trang
@@ -282,6 +440,17 @@
                         '</td><td class="num">' + r.tyTrong + '%</td></tr>').join('')
                     : '<tr><td colspan="6" class="empty">Không có dữ liệu trong tháng này</td></tr>';
                 form.thangTopSp.value = thang; // dong bo de nut Xuat Excel / Xem dung thang dang chon
+
+                // cap nhat bieu do Top san pham + the "SP ban chay nhat" theo thang vua chon (ds da sap giam theo so luong)
+                spTen = ds.map(r => r.tenSanPham); spDoanhThu = ds.map(r => r.doanhThu); spSku = ds.map(r => r.maHang);
+                bdTopSp.data.labels = nhanSpTop();
+                bdTopSp.data.datasets[0].data = ds.map(r => r.soLuong);
+                hienTopSp(ds.length > 0); capNhatTopSp();
+                document.getElementById('thangTopSpNhan').textContent = dmyThang(thang);
+                document.getElementById('kpiBanChayThang').textContent = dmyThang(thang);
+                const tenKpi = document.getElementById('kpiBanChayTen');
+                tenKpi.textContent = ds.length ? ds[0].tenSanPham : '—'; tenKpi.title = ds.length ? ds[0].tenSanPham : '';
+                document.getElementById('kpiBanChayChiTiet').textContent = ds.length ? 'Đã bán: ' + ds[0].soLuong + ' sp · ' + vnd(ds[0].doanhThu) : '';
                 locBang(document.getElementById('timNhanh').value);
             })
             .catch(() => alert('Không tải được Top sản phẩm.'));
