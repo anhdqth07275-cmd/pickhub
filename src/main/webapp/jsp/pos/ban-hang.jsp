@@ -33,9 +33,13 @@
                 <a href="${ctx}/wp-admin">← Về trang Quản lý</a>
             </c:if>
 <<<<<<< HEAD
+
             <a href="#" id="btn-hd-cho" title="Hóa đơn đang chờ thanh toán">Hóa đơn chờ (<b id="so-hd-cho">0</b>)</a>
+
+
 =======
->>>>>>> fd316642528003fa5e5a5b0a5277beb73c31c606
+            <a href="#" id="btn-hd-cho" title="Hóa đơn đang chờ thanh toán">Hóa đơn chờ (<b id="so-hd-cho">0</b>)</a>
+>>>>>>> f8ff5115c8a6ce34479fea71e1587ba9da748c07
             <a href="${ctx}/pos/hoa-don" target="_blank">Hóa đơn đã bán</a>
             <a href="${ctx}/dang-xuat">Đăng xuất</a>
         </div>
