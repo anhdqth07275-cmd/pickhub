@@ -21,6 +21,26 @@ public class HoaDonRepository extends BaseRepository<HoaDon> {
     // =====================================================================
 
     // note code nhu nay nhe ban: moi khach toi da 1 gio hang (co unique index UX_HoaDon_gioHang trong SQL)
+    /**
+     * Cac khoan thanh toan cua 1 hoa don: {phuongThuc, soTien}. Moi dong = 1 hinh thuc khach da tra (bang ChiTietThanhToanHoaDon, migration 03).
+     * Hoa don cu chua co dong chi tiet nhung HoaDon.phuongThucThanhToan co gia tri thi tra 1 dong theo tong tien.
+     * note code nhu nay nhe ban: dung native SQL vi entity ChiTietThanhToanHoaDon chi map o package com.pickhub (POS), phia quan tri khong map bang nay.
+     */
+    @SuppressWarnings("unchecked")
+    public java.util.List<Object[]> timThanhToan(Long maHoaDon) {
+        try (Session s = moSession()) {
+            java.util.List<Object[]> ds = s.createNativeQuery(
+                    "SELECT phuongThuc, soTien FROM dbo.ChiTietThanhToanHoaDon WHERE maHoaDon = :id ORDER BY maChiTietThanhToan")
+                    .setParameter("id", maHoaDon).list();
+            if (!ds.isEmpty()) {
+                return ds;
+            }
+            return s.createNativeQuery(
+                    "SELECT phuongThucThanhToan, tongTien FROM dbo.HoaDon WHERE maHoaDon = :id AND phuongThucThanhToan IN ('TIEN_MAT', 'CHUYEN_KHOAN', 'THE')")
+                    .setParameter("id", maHoaDon).list();
+        }
+    }
+
     public HoaDon timGioHangCuaKhach(Long maKhach) {
         try (Session s = moSession()) {
             return timGioHangCuaKhach(s, maKhach);

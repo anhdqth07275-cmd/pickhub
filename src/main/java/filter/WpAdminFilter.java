@@ -59,6 +59,16 @@ public class WpAdminFilter implements Filter {
         HttpSession session = req.getSession(false);
         TaiKhoanDangNhap tk = layTaiKhoan(session);
 
+        // note code nhu nay nhe ban: da dang nhap thang o /pos (session chi co "nhanVien") va la QUAN_LY / QUAN_TRI thi tao session "taiKhoan"
+        // tu chinh tai khoan do, de bam "Sang trang quan li" khong phai dang nhap lai (chieu nguoc lai voi PosFilter). NHAN_VIEN khong duoc nang quyen.
+        if (tk == null && session != null && session.getAttribute("nhanVien") instanceof NhanVien) {
+            NhanVien nv = (NhanVien) session.getAttribute("nhanVien");
+            if ("HOAT_DONG".equals(nv.getTrangThai()) && nv.getMaNhanVien() != null && PhanQuyenUtil.duocVaoAdmin(nv.getVaiTro())) {
+                tk = new TaiKhoanDangNhap(nv.getMaNhanVien(), nv.getHoTen(), nv.getThuDienTu(), nv.getVaiTro(), nv.getDuongDanAnhDaiDien());
+                session.setAttribute("taiKhoan", tk);
+            }
+        }
+
         // note code nhu nay nhe ban: chi tao danh tinh Admin mac dinh neu session chua co taiKhoan va nhanVien.
         // Neu session da co nhanVien dang nhap that thi khong nang cap tai khoan do thanh QUAN_TRI.
         if (tk == null && (session == null || session.getAttribute("nhanVien") == null)

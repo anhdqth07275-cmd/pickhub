@@ -52,6 +52,18 @@
             <td class="num">- ${ph:tien(hd.soTienGiam)}</td>
         </tr>
         <tr><td colspan="5" class="num"><b>Tổng tiền</b></td><td class="num"><b>${ph:tien(hd.tongTien)}</b></td></tr>
+        <%-- note code nhu nay nhe ban: moi phuong thuc 1 dong kem so tien tuong ung (thanh toan ket hop Tien mat + Chuyen khoan thi hien 2 dong).
+             Du lieu tu HoaDonChiTietServlet.chuanBiThanhToan (bang ChiTietThanhToanHoaDon). Don chua co thong tin thanh toan hien "Chua ghi nhan". --%>
+        <c:choose>
+            <c:when test="${not empty thanhToan}">
+                <c:forEach items="${thanhToan}" var="t">
+                    <tr><td colspan="5" class="num muted">Thanh toán: ${t.nhan}</td><td class="num">${ph:tien(t.soTien)}</td></tr>
+                </c:forEach>
+            </c:when>
+            <c:otherwise>
+                <tr><td colspan="5" class="num muted">Phương thức thanh toán</td><td class="num muted">Chưa ghi nhận</td></tr>
+            </c:otherwise>
+        </c:choose>
     </table>
 </div>
 
