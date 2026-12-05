@@ -40,12 +40,41 @@ public class HoaDonChiTietServlet extends BaseServlet {
         req.setAttribute("hd", hd);
         req.setAttribute("dongSanPham", chiTietRepo.timTheoHoaDon(id));
         req.setAttribute("lichSu", lichSuRepo.timTheoHoaDon(id));
+        req.setAttribute("thanhToan", chuanBiThanhToan(id));       // phuong thuc thanh toan + so tien tung phuong thuc
 
         // note code nhu nay nhe ban: tinh buoc ke tiep de JSP hien dung 1 nut (null = het luong, khong hien nut)
         TrangThaiHoaDon tt = TrangThaiHoaDon.tuChuoi(hd.getTrangThai());
         TrangThaiHoaDon tiep = tt == null ? null : tt.tiepTheo();
         req.setAttribute("buocTiepTheo", tiep == null ? null : tiep.name());
         hienThi(req, resp, "don-hang/chi-tiet", "don-hang", "Chi tiết đơn hàng");
+    }
+
+    /**
+     * Danh sach {nhan, soTien} cho JSP: moi dong = 1 phuong thuc khach da tra (Tien mat + Chuyen khoan... neu thanh toan ket hop).
+     * note code nhu nay nhe ban: loi khi doc thanh toan (VD chua chay migration 03) khong lam hong trang chi tiet don, chi khong hien khoi nay.
+     */
+    private java.util.List<java.util.Map<String, Object>> chuanBiThanhToan(Long id) {
+        java.util.List<java.util.Map<String, Object>> ketQua = new java.util.ArrayList<java.util.Map<String, Object>>();
+        try {
+            for (Object[] r : hoaDonRepo.timThanhToan(id)) {
+                java.util.Map<String, Object> dong = new java.util.LinkedHashMap<String, Object>();
+                dong.put("nhan", nhanPhuongThuc(String.valueOf(r[0])));
+                dong.put("soTien", new java.math.BigDecimal(String.valueOf(r[1])));
+                ketQua.add(dong);
+            }
+        } catch (RuntimeException loi) {
+            loi.printStackTrace();
+        }
+        return ketQua;
+    }
+
+    private static String nhanPhuongThuc(String ma) {
+        switch (ma) {
+            case "TIEN_MAT": return "Tiền mặt";
+            case "CHUYEN_KHOAN": return "Chuyển khoản / QR";
+            case "THE": return "Thẻ";
+            default: return ma;
+        }
     }
 
     @Override

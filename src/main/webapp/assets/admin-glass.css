@@ -367,3 +367,20 @@ input:focus, select:focus, textarea:focus, .fld input:focus, .fld select:focus, 
 @media (max-width: 640px) {
     .nv-add { margin-left: 0; width: 100%; text-align: center; }
 }
+
+/* ---------- Sidebar: vung menu cuon rieng (UX) ----------
+   note code nhu nay nhe ban: truoc day .sidebar de overflow:hidden nen menu dai hon man hinh thi bi cat, khong cuon duoc.
+   Gio: logo (tren) va "Che do toi" + khoi tai khoan (duoi) co dinh; chi <nav class="sidebar-nav"> o giua cuon.
+   overscroll-behavior: contain -> cuon het menu khong keo theo trang chinh. Thanh cuon mong, chi hien khi sidebar mo rong.
+   Man hinh nho (<= 760px) sidebar nam tren dau nhu cu, khong cuon rieng. */
+@media (min-width: 761px) {
+    .sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: rgba(120, 140, 130, .45) transparent; margin-right: -4px; padding-right: 4px; }
+    .sidebar-nav::-webkit-scrollbar { width: 6px; }
+    .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(120, 140, 130, .45); border-radius: 6px; }
+    .sidebar-nav::-webkit-scrollbar-thumb:hover { background: rgba(120, 140, 130, .7); }
+    .sidebar:not(:hover):not(:focus-within) .sidebar-nav { scrollbar-width: none; }
+    .sidebar:not(:hover):not(:focus-within) .sidebar-nav::-webkit-scrollbar { display: none; }
+    .sidebar .logo, .sidebar .ph-tool-row, .sidebar .user-box { flex-shrink: 0; }
+}

@@ -21,8 +21,10 @@
     <div class="phai">
         <span>👤 <b><c:out value="${sessionScope.nhanVien.hoTen}"/></b></span>
         <a href="${ctx}/pos">← Về màn hình bán hàng</a>
-        <c:if test="${not empty sessionScope.taiKhoan && sessionScope.taiKhoan.vaiTro != 'NHAN_VIEN'}">
-            <a href="${ctx}/wp-admin">← Về trang Quản lý</a>
+        <%-- note code nhu nay nhe ban: giong ban-hang.jsp - hien cho QUAN_TRI / QUAN_LY du di tu /wp-admin sang (session taiKhoan) hay dang nhap thang vao /pos (session nhanVien) --%>
+        <c:set var="vaiTroHienTai" value="${not empty sessionScope.taiKhoan ? sessionScope.taiKhoan.vaiTro : sessionScope.nhanVien.vaiTro}"/>
+        <c:if test="${vaiTroHienTai == 'QUAN_TRI' || vaiTroHienTai == 'QUAN_LY'}">
+            <a href="${ctx}/wp-admin">Sang trang quản lí</a>
         </c:if>
         <a href="${ctx}/dang-xuat">Đăng xuất</a>
     </div>

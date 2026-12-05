@@ -12,6 +12,9 @@
 | Tổng kết ca bán | `HoaDonServiceImpl.tongKet` |
 | Phục vụ ảnh sản phẩm | `UploadServlet` |
 
+## Đã BỎ khỏi phạm vi: Đặt sân (Booking)
+Hệ thống **chỉ bán vợt và phụ kiện Pickleball**. Mục "Đặt sân" đã gỡ khỏi menu trang quản trị; `SapRaMatServlet` và `sap-ra-mat.jsp` (chỉ phục vụ trang "Đặt sân - sắp ra mắt") đã xóa, đường dẫn `/wp-admin/dat-san` không còn. Không có bảng đặt sân nào trong 18 bảng hiện tại; nếu CSDL cũ (bản 44 bảng) còn các bảng đặt sân thì **giữ nguyên, không xóa** (đang có khóa ngoại), chỉ vô hiệu ở tầng ứng dụng (Controller / Service / JSP).
+
 ## Đã ĐÓNG (tạm ngưng, sẽ làm ở giai đoạn sau)
 Các Servlet / Service / JSP sau **không có trong project này** (Entity và Repository nền tảng vẫn còn để mở lại):
 

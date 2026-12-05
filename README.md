@@ -2,6 +2,7 @@
 
 Hệ thống bán hàng tại quầy cho cửa hàng vợt và phụ kiện Pickleball. Java 11+, Servlet/JSP (Jakarta, Tomcat 10+), Hibernate 5.6, SQL Server.
 Các chức năng khác (khách hàng, bán online, quản trị) đã tạm đóng, xem `docs/PHAM_VI.md`.
+Hệ thống **chỉ bán vợt và phụ kiện Pickleball**: tính năng Đặt sân (Booking) đã bỏ khỏi phạm vi (không còn menu, servlet, JSP).
 
 ## 1. Chạy dự án trên IntelliJ IDEA
 
