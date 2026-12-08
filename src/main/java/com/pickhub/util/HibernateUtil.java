@@ -75,6 +75,9 @@ public class HibernateUtil {
         configuration.addAnnotatedClass(LichSuHang.class);
         configuration.addAnnotatedClass(ViVoucherKhach.class);
         configuration.setProperties(hibernate);
+        // note code nhu nay nhe ban: 2 entity cua ca ban hang (thieu 1 cai se loi "X is not mapped")
+        configuration.addAnnotatedClass(CaBanHang.class);
+        configuration.addAnnotatedClass(PhieuThuChi.class);
 
         ServiceRegistry registry = new StandardServiceRegistryBuilder().applySettings(configuration.getProperties()).build();
         return configuration.buildSessionFactory(registry);

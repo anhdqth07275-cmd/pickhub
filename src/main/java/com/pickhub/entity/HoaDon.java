@@ -83,6 +83,9 @@ public class HoaDon extends BaseEntity {
 
     private String hangLucMua;
 
+    // note code nhu nay nhe ban: hoa don thuoc ca ban hang nao (sql/08), hoa don online / hoa don cu de null
+    private Long maCaBanHang;
+
     // ===== getter / setter viet tuong minh (khong dung Lombok) =====
     public Long getMaHoaDon() {
         return maHoaDon;
@@ -322,5 +325,13 @@ public class HoaDon extends BaseEntity {
 
     public void setHangLucMua(String hangLucMua) {
         this.hangLucMua = hangLucMua;
+    }
+
+    public Long getMaCaBanHang() {
+        return maCaBanHang;
+    }
+
+    public void setMaCaBanHang(Long maCaBanHang) {
+        this.maCaBanHang = maCaBanHang;
     }
 }

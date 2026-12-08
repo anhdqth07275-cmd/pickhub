@@ -1,0 +1,16 @@
+/* Popup ca ban hang tren POS. Dung lai .lop-phu / .hop-vc / .vc-dau / .vc-dong cua pos.css, chi them phan rieng. */
+.ca-hop { width: 440px; }
+.ca-hop input, .ca-hop select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+.ca-nhan { font-size: 13px; font-weight: 700; margin-top: 2px; }
+.ca-loi { color: var(--bad); font-size: 13px; min-height: 18px; }
+
+/* note code nhu nay nhe ban: nen xam TRONG SUOT + chu ke thua mau cua popup => doc duoc o ca giao dien sang lan toi (truoc day nen trang co dinh nen chu sang bi chim) */
+.ca-bang { display: grid; gap: 6px; background: rgba(128, 128, 128, .14); border: 1px solid rgba(128, 128, 128, .35); border-radius: 10px; padding: 10px 12px; color: inherit; }
+.ca-bang div { display: flex; justify-content: space-between; gap: 12px; color: inherit; }
+.ca-bang span, .ca-bang b { color: inherit; }
+.ca-bang .ca-tong { border-top: 1px dashed rgba(128, 128, 128, .6); padding-top: 6px; font-size: 16px; }
+
+.ca-chenh { font-weight: 800; min-height: 20px; }
+.ca-chenh.khop { color: var(--ok); }
+.ca-chenh.thua { color: var(--warn); }
+.ca-chenh.thieu { color: var(--bad); }

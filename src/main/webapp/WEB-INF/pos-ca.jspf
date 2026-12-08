@@ -1,0 +1,51 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%-- Cac popup CA BAN HANG cua man hinh POS (include vao ban-hang.jsp). JS: assets/pos-ca.js, CSS: assets/pos-ca.css --%>
+<%-- note code nhu nay nhe ban: popup MO CA khong co nut dong / Esc - chua mo ca thi khong ban duoc. Server cung chan thanh toan khi chua co ca --%>
+<div class="lop-phu" id="lop-ca-mo">
+    <div class="hop-vc ca-hop">
+        <div class="vc-dau"><h2>🔓 Mở ca bán hàng</h2></div>
+        <div class="vc-ghi-chu">Nhập số tiền mặt có sẵn trong két đầu ca. Phải mở ca mới bán hàng được.</div>
+        <label class="ca-nhan">Tiền mặt đầu ca (đ)</label>
+        <input type="text" id="ca-dau-ca" inputmode="numeric" placeholder="0" autocomplete="off">
+        <div class="ca-loi" id="ca-mo-loi"></div>
+        <button class="btn lime" id="ca-mo-ok" type="button">Mở ca</button>
+    </div>
+</div>
+
+<%-- Thu / chi nhanh --%>
+<div class="lop-phu" id="lop-ca-thuchi">
+    <div class="hop-vc ca-hop">
+        <div class="vc-dau"><h2>💵 Thu / Chi nhanh</h2><button type="button" class="vc-dong" id="ca-tc-dong" title="Đóng">✕</button></div>
+        <div class="vc-ghi-chu">Tiền mặt phát sinh trong ca (mua giấy in nhiệt, tiền rác...). Phiếu chi không được vượt tiền mặt đang có trong két.</div>
+        <select id="ca-tc-loai" data-no-search>
+            <option value="CHI">Phiếu chi (tiền ra khỏi két)</option>
+            <option value="THU">Phiếu thu (tiền vào két)</option>
+        </select>
+        <input type="text" id="ca-tc-tien" inputmode="numeric" placeholder="Số tiền (đ)" autocomplete="off">
+        <input type="text" id="ca-tc-lydo" placeholder="Lý do (mua giấy in, tiền rác...)" maxlength="255" autocomplete="off">
+        <div class="ca-loi" id="ca-tc-loi"></div>
+        <button class="btn lime" id="ca-tc-ok" type="button">Lưu phiếu</button>
+    </div>
+</div>
+
+<%-- Chot ca --%>
+<div class="lop-phu" id="lop-ca-chot">
+    <div class="hop-vc ca-hop">
+        <div class="vc-dau"><h2>🔒 Chốt ca</h2><button type="button" class="vc-dong" id="ca-chot-dong" title="Đóng">✕</button></div>
+        <div class="vc-ghi-chu">Ca mở lúc <b id="ca-c-moluc"></b></div>
+        <div class="ca-bang">
+            <div><span>Tiền đầu ca</span><b id="ca-c-dau"></b></div>
+            <div><span>Doanh thu tiền mặt</span><b id="ca-c-mat"></b></div>
+            <div><span>Doanh thu chuyển khoản / thẻ</span><b id="ca-c-ck"></b></div>
+            <div><span>Tổng thu phát sinh</span><b id="ca-c-thu"></b></div>
+            <div><span>Tổng chi</span><b id="ca-c-chi"></b></div>
+            <div class="ca-tong"><span>Tiền mặt dự kiến trong két</span><b id="ca-c-dukien"></b></div>
+        </div>
+        <label class="ca-nhan">Tiền mặt thực tế đếm được (đ)</label>
+        <input type="text" id="ca-c-thucte" inputmode="numeric" placeholder="0" autocomplete="off">
+        <div class="ca-chenh" id="ca-c-chenh"></div>
+        <input type="text" id="ca-c-ghichu" placeholder="Ghi chú giải trình (bắt buộc nếu lệch tiền)" maxlength="400" autocomplete="off">
+        <div class="ca-loi" id="ca-chot-loi"></div>
+        <button class="btn lime" id="ca-chot-ok" type="button">Xác nhận chốt ca</button>
+    </div>
+</div>

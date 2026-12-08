@@ -18,6 +18,7 @@ import com.pickhub.repository.impl.ChiTietSanPhamRepository;
 import com.pickhub.repository.impl.GiuTonKhoRepository;
 import com.pickhub.repository.impl.HoaDonThanhVienRepository;
 import com.pickhub.repository.impl.ThanhVienRepository;
+import com.pickhub.service.ICaBanHangService;                      // === CA BAN HANG === (1) import moi
 import com.pickhub.service.IKhuyenMaiService;
 import com.pickhub.service.IPhieuGiamGiaService;
 import com.pickhub.service.IThanhToanThanhVienService;
@@ -47,6 +48,7 @@ public class ThanhToanThanhVienServiceImpl extends BaseServiceImpl implements IT
     private final IGiuTonKhoRepository giuTonKhoRepository = new GiuTonKhoRepository();
     private final IKhuyenMaiService khuyenMaiService = new KhuyenMaiServiceImpl();
     private final IPhieuGiamGiaService phieuGiamGiaService = new PhieuGiamGiaServiceImpl();
+    private final ICaBanHangService caBanHangService = new CaBanHangServiceImpl();
 
     @Override
     public HoaDon thanhToan(Long maNhanVien, Long maKhachHang, String khoaGioHang, List<DongBanDTO> danhSachDong, String maGiamGia, int diemSuDung,
@@ -56,6 +58,8 @@ public class ThanhToanThanhVienServiceImpl extends BaseServiceImpl implements IT
         if (maNhanVien == null) {
             throw new NghiepVuException("Chưa đăng nhập");
         }
+        // === CA BAN HANG === (2) note code nhu nay nhe ban: CHUA MO CA THI KHONG DUOC THANH TOAN; lay ma ca de gan vao hoa don
+        Long maCaBanHang = caBanHangService.layMaCaDeBan(maNhanVien);
         // note code nhu nay nhe ban: BAT BUOC co khach hang truoc khi thanh toan (de bai: phai tim / tao khach truoc khi len don)
         if (maKhachHang == null) {
             throw new NghiepVuException("Chưa chọn khách hàng cho hóa đơn này");
@@ -204,6 +208,7 @@ public class ThanhToanThanhVienServiceImpl extends BaseServiceImpl implements IT
         hoaDon.setNgayDatHang(bayGio);
         hoaDon.setNgayXacNhan(bayGio);
         hoaDon.setNgayGiaoThanhCong(bayGio);
+        hoaDon.setMaCaBanHang(maCaBanHang);                // === CA BAN HANG === (3) gan hoa don vao ca dang mo
         hoaDon.setKenhBan("TAI_QUAY");
         hoaDon.setPhuongThucThanhToan(ThanhToanUtil.phuongThucHoaDon(cacKhoanThanhToan));
         hoaDon.setTienKhachDua(khachDua);

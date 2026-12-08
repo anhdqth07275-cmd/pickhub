@@ -18,6 +18,7 @@ import com.pickhub.repository.impl.ChiTietSanPhamRepository;
 import com.pickhub.repository.impl.HoaDonRepository;
 import com.pickhub.repository.impl.KhachHangRepository;
 import com.pickhub.service.IBanHangTaiQuayService;
+import com.pickhub.service.ICaBanHangService;                      // === CA BAN HANG === (1) import moi
 import com.pickhub.service.IKhuyenMaiService;
 import com.pickhub.service.IPhieuGiamGiaService;
 import com.pickhub.util.MoTaBienTheUtil;
@@ -47,6 +48,7 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
     private final IGiuTonKhoRepository giuTonKhoRepository = new GiuTonKhoRepository();
     private final IKhuyenMaiService khuyenMaiService = new KhuyenMaiServiceImpl();
     private final IPhieuGiamGiaService phieuGiamGiaService = new PhieuGiamGiaServiceImpl();
+    private final ICaBanHangService caBanHangService = new CaBanHangServiceImpl();
 
     @Override
     public HoaDon thanhToan(Long maNhanVien, String khoaGioHang, List<DongBanDTO> danhSachDong, String maGiamGia, List<KhoanThanhToanDTO> cacKhoanThanhToan,
@@ -56,6 +58,8 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         if (maNhanVien == null) {
             throw new NghiepVuException("Chưa đăng nhập");
         }
+        // === CA BAN HANG === (2) note code nhu nay nhe ban: CHUA MO CA THI KHONG DUOC THANH TOAN; lay ma ca de gan vao hoa don
+        Long maCaBanHang = caBanHangService.layMaCaDeBan(maNhanVien);
         if (danhSachDong == null || danhSachDong.isEmpty()) {
             throw new NghiepVuException("Hóa đơn chưa có mặt hàng nào");
         }
@@ -184,6 +188,7 @@ public class BanHangTaiQuayServiceImpl extends BaseServiceImpl implements IBanHa
         hoaDon.setNgayDatHang(bayGio);
         hoaDon.setNgayXacNhan(bayGio);
         hoaDon.setNgayGiaoThanhCong(bayGio);
+        hoaDon.setMaCaBanHang(maCaBanHang);                // === CA BAN HANG === (3) gan hoa don vao ca dang mo
         hoaDon.setKenhBan("TAI_QUAY");
         hoaDon.setPhuongThucThanhToan(ThanhToanUtil.phuongThucHoaDon(cacKhoanThanhToan));   // 1 hinh thuc -> luu hinh thuc do, tu 2 tro len -> NHIEU_HINH_THUC
         hoaDon.setTienKhachDua(khachDua);

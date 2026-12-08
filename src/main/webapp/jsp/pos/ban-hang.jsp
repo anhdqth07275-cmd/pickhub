@@ -20,6 +20,8 @@
     <script src="${ctx}/assets/select-search.js" defer></script>
     <script>var CTX = '${ctx}';</script>
     <script src="${ctx}/assets/pos.js?v=3" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/pos-ca.css">
+    <script src="${ctx}/assets/pos-ca.js" defer></script>
 </head>
 <body>
 <div class="pos">
@@ -37,6 +39,8 @@
             </c:if>
 
             <a href="${ctx}/pos/khach-hang" target="_blank">Khách hàng</a>
+            <a href="#" id="btn-ca-thu-chi" title="Phiếu thu / chi tại két">Thu / Chi</a>
+            <a href="#" id="btn-ca-chot" title="Chốt ca bán hàng">Chốt ca</a>
             <a href="#" id="btn-hd-cho" title="Hóa đơn đang chờ thanh toán">Hóa đơn chờ (<b id="so-hd-cho">0</b>)</a>
             <a href="${ctx}/pos/hoa-don" target="_blank">Hóa đơn đã bán</a>
             <a href="${ctx}/dang-xuat">Đăng xuất</a>
@@ -319,6 +323,7 @@
         <div class="vc-ds" id="dd-ds"></div>
     </div>
 </div>
+<%@ include file="/WEB-INF/pos-ca.jspf" %>
 <div id="toast"></div>
 </body>
 </html>
