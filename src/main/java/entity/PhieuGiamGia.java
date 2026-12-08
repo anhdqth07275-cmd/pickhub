@@ -41,4 +41,7 @@ public class PhieuGiamGia extends BaseEntity {
     private LocalDateTime ngayKetThuc;
 
     private String trangThai;
+
+    // note code nhu nay nhe ban: so diem the tich diem can de doi voucher nay (null / 0 = khong doi bang diem). Cot them boi sql/07_Migration_ThanhVien_TichDiem_Voucher.sql
+    private Integer diemCanDoi;
 }

@@ -42,6 +42,9 @@
                 <p style="margin:8px 0 0"><a class="btn sm line" href="${ctx}/wp-admin/phieu-giam-gia/su-dung?maPhieu=${p.maPhieuGiamGia}">Xem từng khách đã dùng mấy lần →</a></p>
             </c:if>
         </div>
+        <%-- note code nhu nay nhe ban: the tich diem - khach POS co the dung diem doi voucher nay. De trong / 0 = chi dung theo cach nhap ma binh thuong --%>
+        <div><label>Số điểm cần để đổi voucher <span class="muted">(thẻ tích điểm POS; để trống hoặc 0 = không đổi bằng điểm)</span></label>
+            <input type="number" name="diemCanDoi" min="0" value="${p.diemCanDoi}"></div>
         <div><label>Bắt đầu *</label><input type="datetime-local" name="ngayBatDau" value="${p.ngayBatDau}" required></div>
         <div><label>Kết thúc *</label><input type="datetime-local" name="ngayKetThuc" value="${p.ngayKetThuc}" required></div>
         <c:if test="${not empty p.maPhieuGiamGia}">

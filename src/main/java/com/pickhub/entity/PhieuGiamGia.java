@@ -36,6 +36,9 @@ public class PhieuGiamGia extends BaseEntity {
 
     private String trangThai;
 
+    // ===== Cot BO SUNG: thanh vien / tich diem (sql/07_Migration_ThanhVien_TichDiem_Voucher.sql) =====
+    private Integer diemCanDoi;
+
     // ===== getter / setter viet tuong minh (khong dung Lombok) =====
     public Long getMaPhieuGiamGia() {
         return maPhieuGiamGia;
@@ -139,5 +142,13 @@ public class PhieuGiamGia extends BaseEntity {
 
     public void setTrangThai(String trangThai) {
         this.trangThai = trangThai;
+    }
+
+    public Integer getDiemCanDoi() {
+        return diemCanDoi;
+    }
+
+    public void setDiemCanDoi(Integer diemCanDoi) {
+        this.diemCanDoi = diemCanDoi;
     }
 }

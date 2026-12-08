@@ -12,6 +12,10 @@
     var dangChon = 0;
     var trangHienTai = 1;
     var hen = null;
+    // note code nhu nay nhe ban: 1 diem = GIA_DIEM dong (server gui ve luc tai trang, mac dinh 1.000); toi da SO_TAB_TOI_DA tab hoa don cung luc
+    var GIA_DIEM = 1000;
+    var DIEM_TOI_THIEU = 10, TY_LE_TOI_DA = 50, daCoCauHinh = false;
+    var SO_TAB_TOI_DA = 10;
 
     // ---------- tien ich ----------
     function $(id) { return document.getElementById(id); }
@@ -29,7 +33,8 @@
     // note code nhu nay nhe ban: tt = cac khoan khach tra cho hoa don nay (THANH TOAN CHIA DOI): mat = tien mat khach dua, ck = chuyen khoan, the = quet the
     function ttMoi() { return {mat: 0, ck: 0, the: 0, maCk: '', maThe: ''}; }
     function hoaDonMoi(stt) {
-        return {ten: 'Hóa đơn ' + stt, dong: [], maGiamGia: '', giamGia: 0, tt: ttMoi(), tenKhach: '', sdt: '', ghiChu: '', maYeuCau: maYeuCauMoi(), khoa: khoaMoi()};
+        // note code nhu nay nhe ban: khach = khach hang cua tab nay (null = chua chon, chua duoc them san pham); diemDung = so diem khach muon tru truc tiep vao hoa don
+        return {ten: 'Tab ' + stt, dong: [], maGiamGia: '', giamGia: 0, tt: ttMoi(), tenKhach: '', sdt: '', ghiChu: '', maYeuCau: maYeuCauMoi(), khoa: khoaMoi(), khach: null, diemDung: 0};
     }
     function luu() { try { localStorage.setItem(KHOA_LUU, JSON.stringify({bills: bills, dangChon: dangChon})); } catch (e) { } }
     function nap() {
@@ -38,11 +43,12 @@
             if (d && d.bills && d.bills.length) { bills = d.bills; dangChon = Math.min(d.dangChon || 0, bills.length - 1); }
         } catch (e) { }
         if (!bills.length) { bills = [hoaDonMoi(1)]; dangChon = 0; }
-        bills.forEach(function (b) { if (!b.tt) b.tt = ttMoi(); if (!b.khoa) b.khoa = khoaMoi(); });      // hoa don luu tu ban cu (chua co chia doi) thi them khung thanh toan
+        bills.forEach(function (b) { if (!b.tt) b.tt = ttMoi(); if (!b.khoa) b.khoa = khoaMoi(); if (b.khach === undefined) b.khach = null; if (!b.diemDung) b.diemDung = 0; });      // hoa don luu tu ban cu (chua co chia doi) thi them khung thanh toan
     }
     function hd() { return bills[dangChon]; }
     function tamTinh(b) { var t = 0; b.dong.forEach(function (d) { t += d.giaBan * d.sl; }); return t; }
-    function tongTien(b) { return Math.max(0, tamTinh(b) - (b.giamGia || 0)); }
+    // note code nhu nay nhe ban: so tien THUC TRA (final_amount) = max(0, tam tinh - giam voucher - tien quy doi tu diem). Server tinh lai y het cong thuc nay
+    function tongTien(b) { return Math.max(0, tamTinh(b) - (b.giamGia || 0) - diemTien(b)); }
 
     // ---------- goi API ----------
     function goi(url, tuyChon) {
@@ -177,6 +183,8 @@
     // ---------- hoa don ----------
     // tra true neu them duoc, false neu bi chan (het hang / het so con lai)
     function themMatHang(m, sl) {
+        // note code nhu nay nhe ban: BAT BUOC co khach truoc khi them san pham vao gio
+        if (!hd().khach) { toast('Hãy bấm "Chọn khách hàng" ở bên phải trước khi thêm sản phẩm', true); return false; }
         if (m.ton <= 0 || (m.trangThai && m.trangThai !== 'DANG_BAN')) { toast('Mặt hàng đã hết hàng', true); return false; }
         var can = sl || 1;
         // note code nhu nay nhe ban: m.ton la ton THAT trong database (da tru phan MOI tab dang giu), nen day chi la kiem tra nhanh;
@@ -212,7 +220,7 @@
         var h = '';
         bills.forEach(function (b, i) {
             var n = 0; b.dong.forEach(function (d) { n += d.sl; });
-            h += '<div class="tab' + (i === dangChon ? ' on' : '') + '" data-i="' + i + '">' + esc(b.ten) + (n ? ' <span class="dem">' + n + '</span>' : '') +
+            h += '<div class="tab' + (i === dangChon ? ' on' : '') + '" data-i="' + i + '">' + esc(tenTab(b)) + (n ? ' <span class="dem">' + n + '</span>' : '') +
                 (bills.length > 1 ? ' <span class="dong" data-x="' + i + '" title="Đóng hóa đơn">✕</span>' : '') + '</div>';
         });
         h += '<div class="them" id="them-hd" title="Hóa đơn mới (F4)">+</div>';
@@ -221,7 +229,11 @@
     function veHoaDon() {
         var b = hd();
         veTabs();
-        if (!b.dong.length) { $('dong-hd').innerHTML = '<div class="trong">Chưa có mặt hàng.<br>Bấm vào sản phẩm hoặc quét mã hàng để thêm.</div>'; }
+        chuanHoaDiem(b);
+        $('btn-chon-khach').textContent = b.khach ? '👤 ' + b.khach.ten + (b.khach.vangLai ? '' : ' · ' + b.khach.sdt) + ' (đổi)' : '👤 Chọn khách hàng';
+        $('btn-vang-lai').style.display = b.khach ? 'none' : '';
+        if (!b.khach) { $('dong-hd').innerHTML = '<div class="trong">Chưa chọn khách hàng.<br>Bấm "Chọn khách hàng" ở trên trước khi thêm sản phẩm.</div>'; }
+        else if (!b.dong.length) { $('dong-hd').innerHTML = '<div class="trong">Chưa có mặt hàng.<br>Bấm vào sản phẩm hoặc quét mã hàng để thêm.</div>'; }
         else {
             var h = '';
             b.dong.forEach(function (d) {
@@ -238,10 +250,12 @@
         $('phieu-ok-ten').textContent = b.giamGia ? 'Đã áp mã ' + b.maGiamGia : '';
         $('t-tamtinh').textContent = tien(tamTinh(b)) + ' đ';
         $('t-giam').textContent = '- ' + tien(b.giamGia || 0) + ' đ';
+        $('t-diem').textContent = '- ' + tien(diemTien(b)) + ' đ';
         $('t-tong').textContent = tien(tongTien(b)) + ' đ';
+        veKhachThe(b);
         // thong tin khach + nut thanh toan (hinh thuc tra tien nam trong popup thanh toan)
         $('o-khach').value = b.tenKhach; $('o-sdt').value = b.sdt; $('o-ghichu').value = b.ghiChu;
-        $('btn-tra').disabled = !b.dong.length;
+        $('btn-tra').disabled = !b.dong.length || !b.khach;
         if ($('lop-tt').classList.contains('mo')) capNhatThanhToan();      // tong tien doi (vd voucher vua duoc tinh xong) thi popup thanh toan cap nhat theo
         capNhatTonTrenGiao();      // moi lan hoa don doi (them / bot / xoa dong / dong tab...) thi so ton hien tren man hinh cung doi
         luu();
@@ -252,7 +266,7 @@
     function kiemTraPhieu(thongBaoLoi) {
         var b = hd();
         if (!b.maGiamGia) { b.giamGia = 0; capNhatTong(); return; }
-        goi(CTX + '/pos/api/phieu-giam-gia?ma=' + encodeURIComponent(b.maGiamGia) + '&tamTinh=' + tamTinh(b)).then(function (kq) {
+        goi(CTX + '/pos/api/diem?thaoTac=xemTruoc&maKhach=' + (b.khach ? b.khach.id : '') + '&ma=' + encodeURIComponent(b.maGiamGia) + '&tamTinh=' + tamTinh(b)).then(function (kq) {
             if (kq.ok) { b.giamGia = kq.soTienGiam; }
             else { toast(kq.thongBao, true); b.maGiamGia = ''; b.giamGia = 0; $('o-phieu').value = ''; }
             veHoaDon();
@@ -273,7 +287,7 @@
         $('vc-ghi-chu').textContent = tt > 0
             ? 'Tạm tính hiện tại: ' + tien(tt) + ' đ — voucher đủ điều kiện được xếp lên đầu.'
             : 'Hóa đơn chưa có mặt hàng. Bạn vẫn chọn được mã, số tiền giảm sẽ được tính khi thêm hàng.';
-        goi(CTX + '/pos/api/phieu-giam-gia/danh-sach?tamTinh=' + tt).then(function (kq) {
+        goi(CTX + '/pos/api/diem?thaoTac=dsVoucher&maKhach=' + maKhachHienTai() + '&tamTinh=' + tt).then(function (kq) {
             if (!kq.ok) { $('vc-ds').innerHTML = '<div class="rong">' + esc(kq.thongBao) + '</div>'; return; }
             dsVoucher = kq.ds;
             veVoucher();
@@ -305,7 +319,7 @@
             h += '<div class="vc' + (v.duDieuKien ? '' : ' khoa') + (apDung ? ' dang-ap' : '') + '">' +
                 '<div class="vc-muc"><div>' + esc(mucGiamNgan(v)) + '<small>' + (v.loai === 'PHAN_TRAM' ? 'GIẢM %' : 'GIẢM TIỀN') + '</small></div></div>' +
                 '<div class="vc-than">' +
-                    '<div><span class="vc-ten">' + esc(v.ten) + '</span><span class="vc-ma">' + esc(v.ma) + '</span></div>' +
+                    '<div><span class="vc-ten">' + (v.vi ? '🎁 ' : '') + esc(v.ten) + '</span><span class="vc-ma">' + esc(v.ma) + '</span></div>' +
                     '<div class="vc-mo-ta">' + esc(moTa) + '</div>' +
                     '<ul class="vc-chi-tiet">' +
                         '<li>Điều kiện: ' + (v.donToiThieu > 0 ? 'hóa đơn từ ' + tien(v.donToiThieu) + ' đ' : 'không yêu cầu giá trị tối thiểu') + '</li>' +
@@ -378,6 +392,7 @@
     var spDangMo = null;                                     // san pham dang mo trong popup (null = popup dong)
 
     function chonSanPham(sp) {
+        if (!hd().khach) { toast('Hãy bấm "Chọn khách hàng" ở bên phải trước khi thêm sản phẩm', true); return; }
         var coBan = sp.bt.some(function (m) { return m.trangThai === 'DANG_BAN' && m.ton > 0; });
         if (!coBan) { toast('Sản phẩm đã hết hàng', true); return; }
         // note code nhu nay nhe ban: san pham chi co 1 phan loai thi khong can chon -> them thang nhu truoc; nhieu phan loai thi mo popup
@@ -462,7 +477,7 @@
     function napDsVoucher(xong) {
         var tt = tamTinh(hd());
         if (dsVoucher.length && dsVcTamTinh === tt && Date.now() - dsVcLuc < 20000) { xong(); return; }     // da co du lieu moi, khong goi lai
-        goi(CTX + '/pos/api/phieu-giam-gia/danh-sach?tamTinh=' + tt).then(function (kq) {
+        goi(CTX + '/pos/api/diem?thaoTac=dsVoucher&maKhach=' + maKhachHienTai() + '&tamTinh=' + tt).then(function (kq) {
             if (kq.ok) { dsVoucher = kq.ds; dsVcTamTinh = tt; dsVcLuc = Date.now(); }
             xong();
         }).catch(function () { });
@@ -551,7 +566,9 @@
         return r;
     }
     function moThanhToan() {
+        if (document.activeElement === $('o-diem')) $('o-diem').blur();      // F8 khi dang go diem: kiem tra diem truoc
         var b = hd();
+        if (!b.khach) { toast('Chưa chọn khách hàng cho hóa đơn này', true); return; }
         if (!b.dong.length) { toast('Hóa đơn chưa có mặt hàng', true); return; }
         $('tt-ten-hd').textContent = b.ten;
         $('tt-mat').value = b.tt.mat ? tien(b.tt.mat) : '';
@@ -597,6 +614,7 @@
     function hoanTatThanhToan() {
         if (dangGui) return;
         var b = hd();
+        if (!b.khach) { toast('Chưa chọn khách hàng cho hóa đơn này', true); return; }
         if (!b.dong.length) { toast('Hóa đơn chưa có mặt hàng', true); return; }
         var r = tinhThanhToan(b);
         if (!r.hopLe) { toast(r.loi || ('Khách còn thiếu ' + tien(r.thieu) + ' đ'), true); return; }
@@ -612,7 +630,9 @@
         p.set('tenKhach', b.tenKhach); p.set('sdtKhach', b.sdt); p.set('ghiChu', b.ghiChu);
         p.set('maYeuCau', b.maYeuCau);       // chong gui trung hoa don neu bam 2 lan
         p.set('khoaGioHang', b.khoa);        // ton kho da duoc giu theo khoa nay -> server KHONG tru lan hai
-        xepHang(function () { return guiPost(CTX + '/pos/api/thanh-toan', p); })
+        // note code nhu nay nhe ban: gui khach + so diem dung. Server tu tinh lai tien, tru diem, nang hang, tich diem trong 1 transaction
+        p.set('maKhach', b.khach.id); p.set('diemDung', b.diemDung || 0);
+        xepHang(function () { return guiPost(CTX + '/pos/api/thanh-toan-thanh-vien', p); })
             .then(function (kq) {
                 xong();
                 if (!kq.ok) {
@@ -622,6 +642,7 @@
                     return;
                 }
                 dongThanhToan();
+                capNhatKhachSauThanhToan(kq.khach);       // cap nhat diem / hang moi cho cac tab khac cua cung khach
                 hienThanhCong(kq);
                 // xoa hoa don vua thanh toan, giu lai cac hoa don khac
                 boHoaDon(b);
@@ -635,6 +656,7 @@
         $('tc-ma').textContent = kq.maTraCuu;
         $('tc-tong').textContent = tien(kq.tongTien) + ' đ';
         $('tc-pt').textContent = 'Hình thức: ' + (TEN_PHUONG_THUC[kq.phuongThuc] || '');
+        $('tc-diem').textContent = kq.khach && !kq.khach.vangLai ? (kq.khach.ten + ' [' + kq.khach.tenHang + ']: ' + (kq.diemDung ? 'đã dùng ' + kq.diemDung + ' điểm · ' : '') + 'cộng ' + kq.diemCong + ' điểm · hiện có ' + kq.khach.diem + ' điểm') : '';
         $('tc-thua').textContent = tien(kq.tienThua) + ' đ';
         $('tc-thua-dong').style.display = kq.tienThua > 0 ? 'block' : 'none';
         var linkIn = CTX + '/pos/in-hoa-don?id=' + kq.maHoaDon + '&tuDong=1';
@@ -694,7 +716,7 @@
     }
     function moLaiHoaDonCho(id) {
         var hienTai = hd(), dungLai = !hienTai.dong.length;          // tab hien tai dang trong thi mo luon vao do, khong tao tab moi
-        if (!dungLai && bills.length >= 8) { toast('Tối đa 8 hóa đơn cùng lúc — hãy đóng bớt một hóa đơn', true); return; }
+        if (!dungLai && bills.length >= SO_TAB_TOI_DA) { toast('Đã đủ ' + SO_TAB_TOI_DA + ' tab. Hãy hoàn tất thanh toán hoặc đóng bớt tab cũ trước khi tạo thêm.', true); return; }
         var khoa = dungLai ? hienTai.khoa : khoaMoi();
         var p = new URLSearchParams(); p.set('thaoTac', 'mo'); p.set('maHoaDon', id); p.set('khoaMoi', khoa);
         xepHang(function () { return guiPost(API_CHO, p); }).then(function (kq) {
@@ -703,6 +725,9 @@
             nb.khoa = khoa; nb.giamGia = 0;
             nb.dong = kq.dong.map(function (d) { return {id: d.id, sku: d.sku, ten: d.ten, moTa: d.moTa, giaBan: d.giaBan, giaGoc: d.giaGoc, sl: d.sl}; });
             nb.tenKhach = kq.khach; nb.sdt = kq.sdt; nb.ghiChu = kq.ghiChu; nb.maGiamGia = kq.maGiamGia;
+            nb.khach = null; nb.diemDung = 0;
+            if (kq.sdt) layKhachTheoSdt(nb);
+            else if (kq.khach === 'Khách vãng lai') goi(CTX + '/pos/api/khach-hang?vangLai=1').then(function (r) { if (r.ok) { nb.khach = r.khach; veHoaDon(); } }).catch(function () { });          // hoa don cho chi luu ten + SDT -> tim lai khach thanh vien theo SDT
             if (!dungLai) { bills.push(nb); dangChon = bills.length - 1; }
             dongHoaDonCho(); veHoaDon();
             if (nb.maGiamGia) kiemTraPhieu();
@@ -716,6 +741,171 @@
         xepHang(function () { return guiPost(API_CHO, p); }).then(function (kq) {
             if (!kq.ok) toast(kq.thongBao, true); else toast('Đã xóa hóa đơn chờ, hàng đã hoàn lại kho');
             taiHoaDonCho(); taiSanPham(trangHienTai);
+        }).catch(function (e) { if (e.message !== '401') toast('Không kết nối được máy chủ', true); });
+    }
+
+    // =====================================================================
+    // KHACH HANG THANH VIEN + THE TICH DIEM + DOI DIEM LAY VOUCHER
+    // note code nhu nay nhe ban: moi TAB gan voi 1 khach (b.khach). Chua co khach thi KHONG them duoc san pham (kiem tra o themMatHang / chonSanPham).
+    // Diem la du lieu cua server: hien o day chi de xem + gui len, server luon kiem tra lai (khong the dung qua so diem that).
+    // =====================================================================
+    var dsKhachTim = [], dsDoi = [];
+    function maKhachHienTai() { var b = hd(); return b && b.khach ? b.khach.id : ''; }
+    // ten tab: "Tab 1: Nguyen Van A [VIP]"
+    function tenTab(b) { return b.khach ? b.ten + ': ' + b.khach.ten + (b.khach.vangLai ? '' : ' [' + b.khach.tenHang + ']') : b.ten + ': (chưa chọn khách)'; }
+    function diemTien(b) { return (b.diemDung || 0) * GIA_DIEM; }
+    // so diem toi da dung duoc: khong qua diem khach co va khong qua so tien con phai tra (sau voucher)
+    function diemToiDa(b) {
+        if (!b.khach || b.khach.vangLai) return 0;
+        var tt = tamTinh(b);
+        var tienToiDa = Math.max(0, Math.min(Math.floor(tt * TY_LE_TOI_DA / 100), tt - (b.giamGia || 0)));
+        var m = Math.min(b.khach.diem || 0, Math.floor(tienToiDa / GIA_DIEM));
+        return m < Math.max(1, DIEM_TOI_THIEU) ? 0 : m;
+    }
+    function chuanHoaDiem(b) {
+        if (!b.khach || b.khach.vangLai) { b.diemDung = 0; return; }
+        if (!daCoCauHinh || !b.diemDung) return;
+        var t = diemToiDa(b);
+        if (b.diemDung > t) {
+            b.diemDung = t;
+            toast(t ? 'Điểm dùng được giảm về mức tối đa: ' + t + ' điểm' : 'Đơn này không còn đủ điều kiện dùng điểm', true);
+        } else if (b.diemDung < DIEM_TOI_THIEU) { b.diemDung = 0; }
+    }
+    function nhapDiem(v) {
+        var b = hd(), t = diemToiDa(b);
+        if (v > 0 && !t) { toast('Chưa đủ điều kiện dùng điểm (tối thiểu ' + DIEM_TOI_THIEU + ' điểm)', true); v = 0; }
+        else if (v > 0 && v < DIEM_TOI_THIEU) { toast('Phải dùng ít nhất ' + DIEM_TOI_THIEU + ' điểm', true); v = 0; }
+        else if (v > t) { toast('Đơn này chỉ dùng tối đa ' + t + ' điểm (trần ' + TY_LE_TOI_DA + '% tiền hàng). Đã tự giảm về ' + t, true); v = t; }
+        b.diemDung = v;
+        veHoaDon();
+        $('o-diem').value = v ? v : '';
+    }
+    function ghiChuDiem(b) {
+        var k = b.khach, t = diemToiDa(b);
+        if ((k.diem || 0) < DIEM_TOI_THIEU) return 'Cần tối thiểu ' + DIEM_TOI_THIEU + ' điểm mới được dùng';
+        if (!t) return 'Đơn chưa đủ để dùng ' + DIEM_TOI_THIEU + ' điểm (trần ' + TY_LE_TOI_DA + '% tiền hàng)';
+        return 'Dùng từ ' + Math.max(1, DIEM_TOI_THIEU) + ' đến ' + t + ' điểm (trần ' + TY_LE_TOI_DA + '% tiền hàng)';
+    }
+    function veKhachThe(b) {
+        var k = b.khach, the = $('khach-the');
+        if (!k) { the.style.display = 'none'; return; }
+        the.style.display = 'block';
+        var vl = !!k.vangLai;
+        ['kt-hang', 'kt-sdt', 'kt-diem-khung', 'o-diem-dong', 'kt-diem-ghi', 'btn-doi-diem'].forEach(function (id) { $(id).style.display = vl ? 'none' : ''; });
+        $('kt-ten').textContent = k.ten;
+        $('kt-hang').innerHTML = '<span class="hang ' + esc(k.hang) + '">' + esc(k.tenHang) + '</span>';
+        $('kt-sdt').textContent = k.sdt + (k.maThe ? ' · ' + k.maThe : '');
+        $('kt-diem').textContent = tien(k.diem);
+        if (document.activeElement !== $('o-diem')) $('o-diem').value = b.diemDung ? b.diemDung : '';
+        $('o-diem').disabled = $('btn-diem-max').disabled = !diemToiDa(b);
+        $('kt-diem-ghi').textContent = '1 điểm = ' + tien(GIA_DIEM) + ' đ' + (b.diemDung ? ' · trừ ' + tien(diemTien(b)) + ' đ' : '') + ' · ' + ghiChuDiem(b) + ' · tích ' + k.tyLe + '%';
+    }
+    function layCauHinhDiem() { goi(CTX + '/pos/api/diem?thaoTac=cauHinh').then(function (kq) { if (kq.ok) { GIA_DIEM = kq.giaTriDiem || 1000; DIEM_TOI_THIEU = kq.diemToiThieu; TY_LE_TOI_DA = kq.tyLeToiDa; daCoCauHinh = true; SO_TAB_TOI_DA = kq.soTabToiDa || 10; veHoaDon(); } }).catch(function () { }); }
+    function datKhachChoTat(k) { bills.forEach(function (b) { if (b.khach && b.khach.id === k.id) b.khach = k; }); }
+    function lamMoiKhach() {            // F5: lay lai diem / hang moi nhat cua cac khach dang mo
+        bills.forEach(function (b) {
+            if (!b.khach) return;
+            goi(CTX + '/pos/api/khach-hang?id=' + b.khach.id).then(function (kq) { if (kq.ok) { datKhachChoTat(kq.khach); veHoaDon(); } }).catch(function () { });
+        });
+    }
+    function capNhatKhachSauThanhToan(k) { if (k) { datKhachChoTat(k); } }
+    function layKhachTheoSdt(nb) {
+        goi(CTX + '/pos/api/khach-hang?sdt=' + encodeURIComponent(nb.sdt)).then(function (kq) { if (kq.ok) { nb.khach = kq.khach; veHoaDon(); } }).catch(function () { });
+    }
+
+    // ---------- popup chon / tao khach ----------
+    function chonVangLai() {
+        var b = hd();
+        goi(CTX + '/pos/api/khach-hang?vangLai=1').then(function (kq) {
+            if (!kq.ok) { toast(kq.thongBao, true); return; }
+            if (bills.indexOf(b) !== dangChon) return;      // thu ngan da chuyen tab trong luc cho
+            chonKhach(kq.khach);
+        }).catch(function (e) { if (e.message !== '401') toast('Không kết nối được máy chủ', true); });
+    }
+    function moPopupKhach() {
+        $('lop-khach').classList.add('mo');
+        $('kh-loi').textContent = ''; $('kh-form-khung').style.display = 'none'; $('kh-tim').value = '';
+        timKhach();
+        setTimeout(function () { $('kh-tim').focus(); }, 50);
+    }
+    function dongPopupKhach() { $('lop-khach').classList.remove('mo'); }
+    var henKhach = null;
+    function timKhach() {
+        clearTimeout(henKhach);
+        henKhach = setTimeout(function () {
+            goi(CTX + '/pos/api/khach-hang?tuKhoa=' + encodeURIComponent($('kh-tim').value.trim())).then(function (kq) {
+                if (!kq.ok) { $('kh-loi').textContent = kq.thongBao; return; }
+                dsKhachTim = kq.ds; veDsKhach();
+            }).catch(function () { });
+        }, 250);
+    }
+    function veDsKhach() {
+        var h = '';
+        dsKhachTim.forEach(function (k, i) {
+            h += '<div class="kh-dong" data-k="' + i + '"><div><b>' + esc(k.ten) + '</b><small>' + esc(k.sdt) + ' · ' + esc(k.maThe) + '</small></div>' +
+                '<div style="text-align:right"><span class="hang ' + esc(k.hang) + '">' + esc(k.tenHang) + '</span><small>' + tien(k.diem) + ' điểm</small></div></div>';
+        });
+        $('kh-ds').innerHTML = h || '<div class="rong">Không tìm thấy khách. Bấm "Tạo khách mới" để thêm nhanh.</div>';
+    }
+    function chonKhach(k) {
+        var b = hd();
+        b.khach = k; b.tenKhach = k.ten; b.sdt = k.sdt; b.diemDung = 0;
+        dsVoucher = []; dsVcTamTinh = -1;                       // danh sach voucher phu thuoc khach (voucher trong vi)
+        dongPopupKhach(); veHoaDon();
+        if (b.maGiamGia) kiemTraPhieu();
+        toast('Đã chọn khách ' + k.ten + ' [' + k.tenHang + ']');
+        $('o-tim').focus();
+    }
+    function taoKhachNhanh() {
+        var p = new URLSearchParams();
+        p.set('sdt', $('kh-sdt').value.trim()); p.set('hoTen', $('kh-ten').value.trim()); p.set('ngaySinh', $('kh-ngaysinh').value);
+        p.set('gioiTinh', $('kh-gioitinh').value); p.set('ghiChu', $('kh-ghichu').value.trim());
+        guiPost(CTX + '/pos/api/khach-hang', p).then(function (kq) {
+            if (!kq.ok) { $('kh-loi').textContent = kq.thongBao; return; }
+            ['kh-sdt', 'kh-ten', 'kh-ngaysinh', 'kh-ghichu'].forEach(function (id) { $(id).value = ''; });
+            chonKhach(kq.khach);
+        }).catch(function (e) { if (e.message !== '401') $('kh-loi').textContent = 'Không kết nối được máy chủ'; });
+    }
+
+    // ---------- popup doi diem lay voucher ----------
+    function dongDoiDiem() { $('lop-doi-diem').classList.remove('mo'); }
+    function moDoiDiem() {
+        var b = hd();
+        if (!b.khach) { moPopupKhach(); return; }
+        if (b.khach.vangLai) return;
+        $('lop-doi-diem').classList.add('mo');
+        $('dd-ds').innerHTML = '<div class="rong">Đang tải...</div>';
+        goi(CTX + '/pos/api/diem?thaoTac=dsDoi&maKhach=' + b.khach.id).then(function (kq) {
+            if (!kq.ok) { $('dd-ds').innerHTML = '<div class="rong">' + esc(kq.thongBao) + '</div>'; return; }
+            dsDoi = kq.ds; veDoiDiem();
+        }).catch(function () { $('dd-ds').innerHTML = '<div class="rong">Không tải được danh sách voucher</div>'; });
+    }
+    function veDoiDiem() {
+        var b = hd(), h = '';
+        $('dd-ghi-chu').textContent = b.khach.ten + ' đang có ' + tien(b.khach.diem) + ' điểm. Đổi xong, điểm bị trừ ngay và voucher vào ví của khách.';
+        dsDoi.forEach(function (v) {
+            var du = b.khach.diem >= v.diemCan;
+            h += '<div class="vc' + (du ? '' : ' khoa') + '"><div class="vc-muc"><div>' + v.diemCan + '<small>ĐIỂM</small></div></div>' +
+                '<div class="vc-than"><div><span class="vc-ten">' + esc(v.ten) + '</span><span class="vc-ma">' + esc(v.ma) + '</span></div>' +
+                '<div class="vc-mo-ta">' + esc(v.moTa) + (v.donToiThieu > 0 ? ' cho hóa đơn từ ' + tien(v.donToiThieu) + ' đ' : '') + '</div>' +
+                '<ul class="vc-chi-tiet"><li>Hạn dùng: đến ' + esc(v.hanDung) + '</li></ul>' +
+                (du ? '' : '<div class="vc-thieu">Còn thiếu ' + tien(v.diemCan - b.khach.diem) + ' điểm</div>') + '</div>' +
+                '<div class="vc-chon"><button class="btn ' + (du ? 'lime' : 'line') + '" type="button" data-doi="' + v.maPhieu + '"' + (du ? '' : ' disabled') + '>Đổi</button></div></div>';
+        });
+        $('dd-ds').innerHTML = h || '<div class="rong">Hiện chưa có voucher nào cho đổi bằng điểm.</div>';
+    }
+    function doiDiem(maPhieu) {
+        var b = hd(), khach = b.khach;
+        if (!confirm('Đổi điểm lấy voucher này? Điểm sẽ bị trừ ngay.')) return;
+        var p = new URLSearchParams(); p.set('thaoTac', 'doi'); p.set('maKhach', khach.id); p.set('maPhieu', maPhieu);
+        xepHang(function () { return guiPost(CTX + '/pos/api/diem', p); }).then(function (kq) {
+            if (!kq.ok) { toast(kq.thongBao, true); moDoiDiem(); return; }
+            khach.diem = kq.diemConLai; datKhachChoTat(khach);
+            dsVoucher = []; dsVcTamTinh = -1;
+            toast('Đã đổi voucher ' + kq.ma + ' — còn ' + tien(kq.diemConLai) + ' điểm');
+            // de bai: cap vao vi HOAC ap thang vao don. Don chua co voucher thi ap luon, co roi thi de trong vi (hien o popup Voucher voi dau 🎁)
+            if (!b.maGiamGia) { b.maGiamGia = kq.ma; kiemTraPhieu(); }
+            veHoaDon(); moDoiDiem();
         }).catch(function (e) { if (e.message !== '401') toast('Không kết nối được máy chủ', true); });
     }
 
@@ -759,6 +949,7 @@
         });
         $('dong-hd').addEventListener('click', function (e) {
             var d = e.target.dataset;
+            if (d.chonKhach) { moPopupKhach(); return; }
             var b = hd();
             function dong(id) { for (var i = 0; i < b.dong.length; i++) if (b.dong[i].id === id) return b.dong[i]; return null; }
             if (d.g) { var x = dong(parseInt(d.g, 10)); if (x) doiSL(x.id, x.sl - 1); }
@@ -810,7 +1001,7 @@
         $('btn-xoa-hd').onclick = function () {
             if (hd().dong.length && !confirm('Xóa toàn bộ mặt hàng trong hóa đơn này?')) return;
             traHang(hd());                           // Huy don / Xoa gio: hoan ton kho toan bo phan dang giu
-            var ten = hd().ten; bills[dangChon] = hoaDonMoi(1); bills[dangChon].ten = ten; veHoaDon();
+            var ten = hd().ten, kh = hd().khach, tk = hd().tenKhach, sd = hd().sdt; bills[dangChon] = hoaDonMoi(1); bills[dangChon].ten = ten; bills[dangChon].khach = kh; bills[dangChon].tenKhach = tk; bills[dangChon].sdt = sd; veHoaDon();
         };
         // hoa don cho
         $('btn-luu-cho').onclick = luuHoaDonCho;
@@ -823,11 +1014,35 @@
         });
         $('tc-moi').onclick = function () { $('lop-tc').classList.remove('mo'); $('o-tim').focus(); };
 
+        // ===== KHACH HANG + THE TICH DIEM =====
+        $('kh-dong').onclick = dongPopupKhach;
+        $('lop-khach').addEventListener('click', function (e) { if (e.target === this) dongPopupKhach(); });
+        $('kh-tim').addEventListener('input', timKhach);
+        $('kh-ds').addEventListener('click', function (e) { var n = e.target.closest('[data-k]'); if (n && dsKhachTim[+n.dataset.k]) chonKhach(dsKhachTim[+n.dataset.k]); });
+        $('kh-hien-form').onclick = function () {
+            $('kh-form-khung').style.display = 'block';
+            var tu = $('kh-tim').value.trim();
+            if (/^\d+$/.test(tu)) $('kh-sdt').value = tu; else if (tu) $('kh-ten').value = tu;
+            $('kh-sdt').focus();
+        };
+        $('kh-luu').onclick = taoKhachNhanh;
+        $('btn-doi-khach').onclick = moPopupKhach;
+        $('btn-chon-khach').onclick = moPopupKhach;
+        $('btn-vang-lai').onclick = chonVangLai;
+        $('kh-vang-lai').onclick = chonVangLai;
+        $('btn-doi-diem').onclick = moDoiDiem;
+        $('btn-diem-max').onclick = function () { var b = hd(); b.diemDung = diemToiDa(b); veHoaDon(); };
+        $('o-diem').addEventListener('change', function () { nhapDiem(so(this.value)); });
+        $('o-diem').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+        $('dd-dong').onclick = dongDoiDiem;
+        $('lop-doi-diem').addEventListener('click', function (e) { if (e.target === this) dongDoiDiem(); });
+        $('dd-ds').addEventListener('click', function (e) { var n = e.target.closest('[data-doi]'); if (n) doiDiem(parseInt(n.dataset.doi, 10)); });
+
         // ===== PHIM TAT =====
         // note code nhu nay nhe ban: Alt+N = hoa don moi (tab moi) · F2 = nhay vao o tim kiem · F8 = mo popup thanh toan, bam lan nua (khi popup dang mo) = hoan tat don.
         //   Dung e.code === 'KeyN' (khong dung e.key) vi tren Mac Alt+N ra ky tu khac. Popup thanh toan / voucher / phan loai dang mo thi chan Alt+N va F2 (bam Esc truoc).
         document.addEventListener('keydown', function (e) {
-            var coPopup = $('lop-tt').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo') || $('lop-cho').classList.contains('mo');
+            var coPopup = $('lop-tt').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo') || $('lop-cho').classList.contains('mo') || $('lop-khach').classList.contains('mo') || $('lop-doi-diem').classList.contains('mo');
             if (e.key === 'F2') {
                 e.preventDefault();
                 if (coPopup) return;
@@ -845,11 +1060,11 @@
             }
             else if (e.key === 'F8') {
                 e.preventDefault();
-                if ($('lop-tc').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo') || $('lop-cho').classList.contains('mo')) return;
+                if ($('lop-khach').classList.contains('mo') || $('lop-doi-diem').classList.contains('mo') || $('lop-tc').classList.contains('mo') || $('lop-voucher').classList.contains('mo') || $('lop-bt').classList.contains('mo') || $('lop-cho').classList.contains('mo')) return;
                 if ($('lop-tt').classList.contains('mo')) hoanTatThanhToan();      // popup dang mo: F8 = hoan tat don hang
                 else moThanhToan();                                                  // chua mo: F8 = mo popup thanh toan
             }
-            else if (e.key === 'Escape') { $('lop-tc').classList.remove('mo'); dongVoucher(); dongThanhToan(); dongHoaDonCho(); }
+            else if (e.key === 'Escape') { $('lop-tc').classList.remove('mo'); dongVoucher(); dongThanhToan(); dongHoaDonCho(); dongPopupKhach(); dongDoiDiem(); }
         });
         // dong ho
         function chay() { var n = new Date(); $('dong-ho').textContent = n.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) + ' · ' + n.toLocaleDateString('vi-VN'); }
@@ -857,13 +1072,15 @@
     }
     function sttTiepTheo() { var stt = 1; bills.forEach(function (b) { var m = /(\d+)$/.exec(b.ten); if (m && parseInt(m[1], 10) >= stt) stt = parseInt(m[1], 10) + 1; }); return stt; }
     function hoaDonMoiTab() {
-        if (bills.length >= 8) { toast('Tối đa 8 hóa đơn cùng lúc', true); return; }
+        // note code nhu nay nhe ban: toi da 10 tab. Du 10 tab thi bao ro de thu ngan thanh toan hoac dong bot tab cu
+        if (bills.length >= SO_TAB_TOI_DA) { toast('Đã đủ ' + SO_TAB_TOI_DA + ' tab khách hàng. Hãy hoàn tất thanh toán hoặc đóng bớt tab cũ trước khi tạo thêm tab mới.', true); return; }
         bills.push(hoaDonMoi(sttTiepTheo())); dangChon = bills.length - 1; veHoaDon();
-        $('o-tim').focus();      // tao hoa don moi xong thi con tro nhay ve o tim kiem de quet / go san pham ngay
+        // note code nhu nay nhe ban: tab moi chua co khach, thu ngan bam "Chon / tao khach" o ben phai de mo popup (khong tu bat)
     }
 
     window.addEventListener('DOMContentLoaded', function () {
         nap(); ganSuKien(); veHoaDon(); taiSanPham(1); $('o-tim').focus();
+        layCauHinhDiem(); lamMoiKhach();                   // gia tri 1 diem + lam moi diem / hang cua khach trong cac tab
         doiChieuKhiTai();                                  // F5: dong bo gio luu o may len server, khong tru dup
         taiHoaDonCho(); setInterval(taiHoaDonCho, 60000);   // so hoa don cho tren Header
         // luc mo trang: kiem tra lai ma giam gia cua hoa don dang chon (neu co)

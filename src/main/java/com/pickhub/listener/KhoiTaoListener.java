@@ -1,5 +1,6 @@
 package com.pickhub.listener;
 
+import com.pickhub.repository.impl.ThanhVienRepository;
 import com.pickhub.util.HibernateUtil;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -12,6 +13,11 @@ public class KhoiTaoListener implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent su) {
         System.out.println("PickHub POS: da ket noi database - " + HibernateUtil.getSessionFactory());
+        try {
+            new ThanhVienRepository().layHoacTaoVangLai();      // seed khach vang lai (khong can chay SQL)
+        } catch (RuntimeException loi) {
+            System.out.println("PickHub POS: chua tao duoc khach vang lai - " + loi.getMessage());
+        }
     }
 
     @Override

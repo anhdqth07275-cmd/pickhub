@@ -7,7 +7,7 @@
 <c:set var="laNhanVien" value="${sessionScope.taiKhoan.vaiTro == 'NHAN_VIEN'}"/>
 <%-- note code nhu nay nhe ban: nhom menu nao chua trang hien tai thi mo san (open) --%>
 <c:set var="moNhomSP" value="${fn:contains('san-pham,ton-kho,danh-muc,thuong-hieu,thuoc-tinh', menu)}"/>
-<c:set var="moNhomGiamGia" value="${fn:contains('khuyen-mai,phieu-giam-gia', menu)}"/>
+<c:set var="moNhomGiamGia" value="${fn:contains('khuyen-mai,phieu-giam-gia,tich-diem', menu)}"/>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -86,6 +86,10 @@
     </c:if>
 
 <%--    <a class="nav-item ${menu == 'khach-hang' ? 'active' : ''}" href="${ctx}/wp-admin/khach-hang">--%>
+    <%-- note code nhu nay nhe ban: link sang man hinh khach hang thanh vien / the tich diem (nam o khu POS, dung chung dang nhap) --%>
+    <a class="nav-item" href="${ctx}/pos/khach-hang">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.5 0 4 1.5 4.5 4.5"/></svg>
+        Khách hàng thành viên</a>
 <%--        <svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.5 0 4 1.5 4.5 4.5"/></svg>--%>
 <%--        Quản lý khách hàng</a>--%>
 
@@ -97,6 +101,7 @@
             <div class="nav-sub">
                 <a class="${menu == 'khuyen-mai' ? 'active' : ''}" href="${ctx}/wp-admin/khuyen-mai">Chương trình khuyến mãi</a>
                 <a class="${menu == 'phieu-giam-gia' ? 'active' : ''}" href="${ctx}/wp-admin/phieu-giam-gia">Phiếu giảm giá</a>
+                <a class="${menu == 'tich-diem' ? 'active' : ''}" href="${ctx}/wp-admin/tich-diem">Tích điểm thành viên</a>
             </div>
         </details>
     </c:if>

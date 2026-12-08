@@ -105,6 +105,7 @@ public class PhieuGiamGiaServlet extends BaseServlet {
             p.setGiaTriDonToiThieu(NhapLieuUtil.docSo(docChuoi(req, "giaTriDonToiThieu"), "Giá trị đơn tối thiểu"));
             p.setGioiHanSuDung(NhapLieuUtil.docSoNguyen(docChuoi(req, "gioiHanSuDung"), "Giới hạn tổng lượt dùng"));   // trong = khong gioi han
             p.setGioiHanMoiNguoi(NhapLieuUtil.docSoNguyen(docChuoi(req, "gioiHanMoiNguoi"), "Giới hạn mỗi người"));
+            p.setDiemCanDoi(NhapLieuUtil.docSoNguyen(docChuoi(req, "diemCanDoi"), "Số điểm cần để đổi"));   // trong = khong doi bang diem
             p.setNgayBatDau(NhapLieuUtil.docThoiGian(docChuoi(req, "ngayBatDau"), "Ngày bắt đầu"));
             p.setNgayKetThuc(NhapLieuUtil.docThoiGian(docChuoi(req, "ngayKetThuc"), "Ngày kết thúc"));
 

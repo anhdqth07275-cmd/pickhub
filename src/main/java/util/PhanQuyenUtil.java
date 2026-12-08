@@ -19,6 +19,7 @@ public class PhanQuyenUtil {
     private static final String[][] KHU_VUC_HAN_CHE = {
             {"/wp-admin/khuyen-mai", "QUAN_LY"},
             {"/wp-admin/phieu-giam-gia", "QUAN_LY"},
+            {"/wp-admin/tich-diem", "QUAN_LY"},
             {"/wp-admin/nhan-vien", "QUAN_LY"}
     };
 

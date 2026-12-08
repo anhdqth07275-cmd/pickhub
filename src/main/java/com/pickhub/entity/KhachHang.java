@@ -1,5 +1,7 @@
 package com.pickhub.entity;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,6 +37,19 @@ public class KhachHang extends BaseEntity {
     private Integer soLanDangNhapSai;
 
     private LocalDateTime ngayDangNhapCuoi;
+
+    // ===== Cot BO SUNG: thanh vien / tich diem (sql/07_Migration_ThanhVien_TichDiem_Voucher.sql) =====
+    private String maTheTichDiem;
+
+    private String gioiTinh;
+
+    private String ghiChu;
+
+    private BigDecimal tongChiTieu = BigDecimal.ZERO;
+
+    private Integer diemHienTai = 0;
+
+    private String hangThanhVien = "STANDARD";
 
     // ===== getter / setter viet tuong minh (khong dung Lombok) =====
     public Long getMaKhachHang() {
@@ -139,5 +154,53 @@ public class KhachHang extends BaseEntity {
 
     public void setNgayDangNhapCuoi(LocalDateTime ngayDangNhapCuoi) {
         this.ngayDangNhapCuoi = ngayDangNhapCuoi;
+    }
+
+    public String getMaTheTichDiem() {
+        return maTheTichDiem;
+    }
+
+    public void setMaTheTichDiem(String maTheTichDiem) {
+        this.maTheTichDiem = maTheTichDiem;
+    }
+
+    public String getGioiTinh() {
+        return gioiTinh;
+    }
+
+    public void setGioiTinh(String gioiTinh) {
+        this.gioiTinh = gioiTinh;
+    }
+
+    public String getGhiChu() {
+        return ghiChu;
+    }
+
+    public void setGhiChu(String ghiChu) {
+        this.ghiChu = ghiChu;
+    }
+
+    public BigDecimal getTongChiTieu() {
+        return tongChiTieu;
+    }
+
+    public void setTongChiTieu(BigDecimal tongChiTieu) {
+        this.tongChiTieu = tongChiTieu;
+    }
+
+    public Integer getDiemHienTai() {
+        return diemHienTai;
+    }
+
+    public void setDiemHienTai(Integer diemHienTai) {
+        this.diemHienTai = diemHienTai;
+    }
+
+    public String getHangThanhVien() {
+        return hangThanhVien;
+    }
+
+    public void setHangThanhVien(String hangThanhVien) {
+        this.hangThanhVien = hangThanhVien;
     }
 }

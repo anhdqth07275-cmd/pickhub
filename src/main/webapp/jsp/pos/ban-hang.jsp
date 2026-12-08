@@ -14,11 +14,12 @@
     <%-- note code nhu nay nhe ban: giao dien kinh mo xanh la (sang/toi). Nap SAU pos.css --%>
     <%@ include file="/WEB-INF/theme-head.jspf" %>
     <link rel="stylesheet" href="${ctx}/assets/pos-glass.css">
+    <link rel="stylesheet" href="${ctx}/assets/pos-thanh-vien.css?v=2">
     <%-- note code nhu nay nhe ban: moi o <select> trong trang deu tu co thanh tim kiem (select-search.js + select-search.css). Tat 1 o: them data-no-search --%>
     <link rel="stylesheet" href="${ctx}/assets/select-search.css">
     <script src="${ctx}/assets/select-search.js" defer></script>
     <script>var CTX = '${ctx}';</script>
-    <script src="${ctx}/assets/pos.js" defer></script>
+    <script src="${ctx}/assets/pos.js?v=3" defer></script>
 </head>
 <body>
 <div class="pos">
@@ -35,6 +36,7 @@
                 <a href="${ctx}/wp-admin">Sang trang quản lí</a>
             </c:if>
 
+            <a href="${ctx}/pos/khach-hang" target="_blank">Khách hàng</a>
             <a href="#" id="btn-hd-cho" title="Hóa đơn đang chờ thanh toán">Hóa đơn chờ (<b id="so-hd-cho">0</b>)</a>
             <a href="${ctx}/pos/hoa-don" target="_blank">Hóa đơn đã bán</a>
             <a href="${ctx}/dang-xuat">Đăng xuất</a>
@@ -118,9 +120,28 @@
         <%-- ===================== HOA DON + THANH TOAN ===================== --%>
         <aside class="pos-right">
             <div class="tabs-hd" id="tabs"></div>
+            <%-- Nut chon khach luon hien phia tren danh sach hang (pos.js ham veThanhKhach) --%>
+            <div style="padding:8px 10px 0;flex:none;display:flex;gap:8px">
+                <button class="btn lime" id="btn-chon-khach" type="button" style="flex:1">👤 Chọn khách hàng</button>
+                <button class="btn line" id="btn-vang-lai" type="button">⚡ Chọn nhanh Khách lẻ</button>
+            </div>
             <div class="dong-hd" id="dong-hd"></div>
 
             <div class="tong-ket">
+                <%-- note code nhu nay nhe ban: the khach cua TAB dang chon (pos.js ve vao day): ten, hang, diem, nut doi khach / doi diem lay voucher, o dung diem tru tien --%>
+                <div class="khach-the" id="khach-the" style="display:none">
+                    <div class="kt-dong"><span class="kt-ten" id="kt-ten"></span><span id="kt-hang"></span></div>
+                    <div class="kt-dong"><span class="muted" id="kt-sdt"></span><span id="kt-diem-khung">Điểm: <span class="kt-diem" id="kt-diem">0</span></span></div>
+                    <div class="o-diem-dong" id="o-diem-dong">
+                        <input id="o-diem" type="text" inputmode="numeric" placeholder="Số điểm dùng trừ tiền" autocomplete="off">
+                        <button class="btn line sm" id="btn-diem-max" type="button" title="Dùng tối đa điểm có thể">Tối đa</button>
+                    </div>
+                    <div class="muted" id="kt-diem-ghi" style="font-size:12px;margin-top:2px"></div>
+                    <div class="kt-nut">
+                        <button class="btn lime sm" id="btn-doi-diem" type="button">🎁 Đổi điểm lấy voucher</button>
+                        <button class="btn line sm" id="btn-doi-khach" type="button">Đổi khách</button>
+                    </div>
+                </div>
                 <div class="phieu">
                     <input id="o-phieu" type="text" placeholder="Mã giảm giá" maxlength="30" autocomplete="off">
                     <%-- note code nhu nay nhe ban: khung GOI Y voucher - pos.js do ket qua vao day khi bam vao / go vao o ma giam gia --%>
@@ -131,7 +152,8 @@
                 </div>
                 <div class="phieu-ok" id="phieu-ok" style="display:none"><span id="phieu-ok-ten"></span><a href="#" id="btn-bo-phieu" onclick="return false" style="text-decoration:underline">Bỏ mã</a></div>
                 <div class="dong-tien"><span>Tạm tính</span><span id="t-tamtinh">0 đ</span></div>
-                <div class="dong-tien"><span>Giảm giá</span><span id="t-giam">- 0 đ</span></div>
+                <div class="dong-tien"><span>Giảm giá (voucher)</span><span id="t-giam">- 0 đ</span></div>
+                <div class="dong-tien"><span>Trừ từ điểm</span><span id="t-diem">- 0 đ</span></div>
                 <div class="dong-tien tong"><span>KHÁCH CẦN TRẢ</span><span id="t-tong">0 đ</span></div>
             </div>
 
@@ -213,6 +235,7 @@
         <div class="so muted">Mã hóa đơn: <b id="tc-ma"></b></div>
         <div class="so">Tổng tiền: <b id="tc-tong"></b></div>
         <div class="so muted" id="tc-pt"></div>
+        <div class="so muted" id="tc-diem"></div>
         <div class="so" id="tc-thua-dong">Tiền thừa trả khách: <b id="tc-thua" style="color:#dc2626"></b></div>
         <div class="nut">
             <button class="btn lime" id="tc-in" type="button">🖨 In hóa đơn</button>
@@ -264,6 +287,36 @@
         <div class="bt-loc" id="bt-loc"><input type="text" id="bt-tim" placeholder="Lọc phân loại (màu, khối lượng, mã hàng...)" autocomplete="off"></div>
         <div class="bt-ds" id="bt-ds"></div>
         <div class="bt-chan">Chọn số lượng rồi bấm <b>Thêm</b>. Có thể thêm nhiều phân loại liên tiếp, bấm Esc để đóng.</div>
+    </div>
+</div>
+<%-- ================= POPUP CHON / TAO KHACH (bat buoc truoc khi them san pham) ================= --%>
+<div class="lop-phu" id="lop-khach">
+    <div class="hop-kh">
+        <div class="vc-dau"><h2>👤 Chọn khách hàng</h2><button type="button" class="vc-dong" id="kh-dong" title="Đóng (Esc)">✕</button></div>
+        <div class="vc-ghi-chu">Tìm theo SĐT / tên / mã thẻ, hoặc tạo nhanh khách mới. Phải chọn khách trước khi thêm sản phẩm.</div>
+        <input type="text" id="kh-tim" placeholder="Nhập SĐT, tên hoặc mã thẻ..." autocomplete="off">
+        <button class="btn line sm" id="kh-vang-lai" type="button" style="margin-top:8px">⚡ Chọn nhanh Khách lẻ</button>
+        <div id="kh-ds"></div>
+        <div style="margin-top:10px"><button class="btn line sm" id="kh-hien-form" type="button">＋ Tạo khách mới</button></div>
+        <div id="kh-form-khung" style="display:none">
+            <div class="kh-form">
+                <input type="text" id="kh-sdt" placeholder="Số điện thoại *" maxlength="11" inputmode="numeric">
+                <input type="text" id="kh-ten" placeholder="Họ tên *" maxlength="100">
+                <input type="date" id="kh-ngaysinh">
+                <select id="kh-gioitinh" data-no-search><option value="">Giới tính</option><option>Nam</option><option>Nữ</option><option>Khác</option></select>
+                <input class="rong2" type="text" id="kh-ghichu" placeholder="Ghi chú" maxlength="500">
+                <div class="rong2"><button class="btn lime" id="kh-luu" type="button">Lưu và chọn khách này</button></div>
+            </div>
+        </div>
+        <div class="kh-loi" id="kh-loi"></div>
+    </div>
+</div>
+<%-- ================= POPUP DOI DIEM LAY VOUCHER ================= --%>
+<div class="lop-phu" id="lop-doi-diem">
+    <div class="hop-vc">
+        <div class="vc-dau"><h2>🎁 Đổi điểm lấy voucher</h2><button type="button" class="vc-dong" id="dd-dong" title="Đóng (Esc)">✕</button></div>
+        <div class="vc-ghi-chu" id="dd-ghi-chu"></div>
+        <div class="vc-ds" id="dd-ds"></div>
     </div>
 </div>
 <div id="toast"></div>

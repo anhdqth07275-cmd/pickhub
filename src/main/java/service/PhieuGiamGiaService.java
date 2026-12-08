@@ -88,6 +88,10 @@ public class PhieuGiamGiaService {
             }
         }
 
+        // ---- so diem doi voucher (the tich diem): trong hoac 0 = khong cho doi bang diem ----
+        if (p.getDiemCanDoi() != null && p.getDiemCanDoi() < 0) throw new NghiepVuException("Số điểm cần để đổi không được âm");
+        if (p.getDiemCanDoi() != null && p.getDiemCanDoi() == 0) p.setDiemCanDoi(null);
+
         // ---- thoi gian ----
         if (p.getNgayBatDau() == null || p.getNgayKetThuc() == null) throw new NghiepVuException("Phải chọn thời gian bắt đầu và kết thúc");
         if (!p.getNgayKetThuc().isAfter(p.getNgayBatDau())) throw new NghiepVuException("Ngày kết thúc phải sau ngày bắt đầu");

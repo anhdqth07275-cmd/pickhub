@@ -63,7 +63,7 @@
     <div>Số HĐ : ${hoaDon.maTraCuu}</div>
     <div>Ngày  : ${thoiGian}</div>
     <div>Thu ngân: <c:out value="${hoaDon.nhanVienXacNhan.hoTen}"/></div>
-    <c:if test="${hoaDon.tenNguoiNhan != 'Khách lẻ'}"><div>Khách : <c:out value="${hoaDon.tenNguoiNhan}"/><c:if test="${hoaDon.soDienThoaiNguoiNhan != '0000000000'}"> - ${hoaDon.soDienThoaiNguoiNhan}</c:if></div></c:if>
+    <c:if test="${hoaDon.tenNguoiNhan != 'Khách lẻ' && hoaDon.tenNguoiNhan != 'Khách vãng lai'}"><div>Khách : <c:out value="${hoaDon.tenNguoiNhan}"/><c:if test="${hoaDon.soDienThoaiNguoiNhan != '0000000000'}"> - ${hoaDon.soDienThoaiNguoiNhan}</c:if></div></c:if>
     <div class="gach"></div>
     <table class="bang-hang">
         <tr><th>Mặt hàng</th><th class="c-sl">SL</th><th class="p c-tien">T.Tiền</th></tr>

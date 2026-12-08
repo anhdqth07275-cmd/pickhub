@@ -38,7 +38,7 @@
         <c:forEach items="${pt.danhSach}" var="p">
             <tr>
                 <td class="code">${p.maGiamGia}</td>
-                <td><c:out value="${p.tenPhieu}"/></td>
+                <td><c:out value="${p.tenPhieu}"/><c:if test="${not empty p.diemCanDoi}"><br><span class="muted">🎁 Đổi bằng ${p.diemCanDoi} điểm</span></c:if></td>
                 <td><b>${ph:giamGia(p.loaiGiam, p.giaTriGiam)}</b><c:if test="${not empty p.giamToiDa}"><br><span class="muted">tối đa ${ph:tien(p.giamToiDa)}</span></c:if></td>
                 <td class="num">${ph:tien(p.giaTriDonToiThieu)}</td>
                 <td class="num">${p.soLanDaSuDung} / ${empty p.gioiHanSuDung ? '∞' : p.gioiHanSuDung}</td>

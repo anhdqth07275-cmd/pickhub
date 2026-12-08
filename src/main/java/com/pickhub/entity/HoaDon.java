@@ -71,6 +71,18 @@ public class HoaDon extends BaseEntity {
     @Column(name = "tienThua")
     private BigDecimal tienThua;
 
+    // ===== Cot BO SUNG: thanh vien / tich diem (sql/07_Migration_ThanhVien_TichDiem_Voucher.sql) =====
+    // note code nhu nay nhe ban: gia tri mac dinh = 0 de luong cu (hoa don cho...) khong insert NULL vao cot NOT NULL
+    private Integer diemSuDung = 0;
+
+    private BigDecimal tienGiamVoucher = BigDecimal.ZERO;
+
+    private BigDecimal tienGiamDiem = BigDecimal.ZERO;
+
+    private Integer diemCong = 0;
+
+    private String hangLucMua;
+
     // ===== getter / setter viet tuong minh (khong dung Lombok) =====
     public Long getMaHoaDon() {
         return maHoaDon;
@@ -270,5 +282,45 @@ public class HoaDon extends BaseEntity {
 
     public void setTienThua(BigDecimal tienThua) {
         this.tienThua = tienThua;
+    }
+
+    public Integer getDiemSuDung() {
+        return diemSuDung;
+    }
+
+    public void setDiemSuDung(Integer diemSuDung) {
+        this.diemSuDung = diemSuDung;
+    }
+
+    public BigDecimal getTienGiamVoucher() {
+        return tienGiamVoucher;
+    }
+
+    public void setTienGiamVoucher(BigDecimal tienGiamVoucher) {
+        this.tienGiamVoucher = tienGiamVoucher;
+    }
+
+    public BigDecimal getTienGiamDiem() {
+        return tienGiamDiem;
+    }
+
+    public void setTienGiamDiem(BigDecimal tienGiamDiem) {
+        this.tienGiamDiem = tienGiamDiem;
+    }
+
+    public Integer getDiemCong() {
+        return diemCong;
+    }
+
+    public void setDiemCong(Integer diemCong) {
+        this.diemCong = diemCong;
+    }
+
+    public String getHangLucMua() {
+        return hangLucMua;
+    }
+
+    public void setHangLucMua(String hangLucMua) {
+        this.hangLucMua = hangLucMua;
     }
 }
