@@ -2,7 +2,6 @@ package service;
 
 import dto.CotBieuDoDTO;
 import dto.CoCauDanhMucDTO;
-import dto.OThongKeDTO;
 import dto.TangTruongDTO;
 import dto.TongQuanDTO;
 import repository.*;
@@ -26,7 +25,6 @@ public class ThongKeService {
     private final ThongKeRepository thongKeRepo = new ThongKeRepository();
     private final HoaDonRepository hoaDonRepo = new HoaDonRepository();
     private final ChiTietSanPhamRepository chiTietRepo = new ChiTietSanPhamRepository();
-    private final KhachHangRepository khachHangRepo = new KhachHangRepository();
     private final ChuongTrinhKhuyenMaiRepository khuyenMaiRepo = new ChuongTrinhKhuyenMaiRepository();
 
     private static final String TON_THAP = "x.soLuongTon <= x.nguongCanhBaoTonKho";
@@ -79,7 +77,6 @@ public class ThongKeService {
         tq.donGanDay = hoaDonRepo.layCoDieuKien("x.trangThai not in ('GIO_HANG','CHO_THANH_TOAN')", "x.ngayDatHang desc", 5);
         tq.tonKhoThap = chiTietRepo.layCoDieuKien(TON_THAP, "x.soLuongTon asc", 5);
         tq.topBanChay = thongKeRepo.topBanChay(5);
-        tq.thongKeBang = demCacBang();     // 18 bang, bam vao o nao thi mo trang quan ly cua bang do
         return tq;
     }
 
@@ -163,31 +160,5 @@ public class ThongKeService {
 
     private String nhanThu(DayOfWeek thu) {
         return thu == DayOfWeek.SUNDAY ? "CN" : "T" + (thu.getValue() + 1);   // MONDAY=1 -> T2
-    }
-
-    // note code nhu nay nhe ban: dem dong cua du 18 bang de hien o muc "Tong quan du lieu" (bam vao o nao thi ra trang quan ly cua bang do)
-    private List<OThongKeDTO> demCacBang() {
-        String a = "/wp-admin/";
-        List<OThongKeDTO> ds = new ArrayList<OThongKeDTO>();
-        ds.add(new OThongKeDTO("Thương hiệu", new ThuongHieuRepository().dem(), a + "thuong-hieu"));
-        ds.add(new OThongKeDTO("Danh mục", new DanhMucRepository().dem(), a + "danh-muc"));
-        ds.add(new OThongKeDTO("Màu sắc", new MauSacRepository().dem(), a + "thuoc-tinh?loai=mausac"));
-        ds.add(new OThongKeDTO("Khối lượng", new KhoiLuongRepository().dem(), a + "thuoc-tinh?loai=khoi-luong"));
-        ds.add(new OThongKeDTO("Chất liệu", new ChatLieuRepository().dem(), a + "thuoc-tinh?loai=chat-lieu"));
-        ds.add(new OThongKeDTO("Chu vi tay cầm", new ChuViTayCamRepository().dem(), a + "thuoc-tinh?loai=chu-vi"));
-        ds.add(new OThongKeDTO("Sản phẩm", new SanPhamRepository().dem(), a + "san-pham"));
-        ds.add(new OThongKeDTO("Chi tiết sản phẩm", chiTietRepo.dem(), a + "ton-kho"));
-        ds.add(new OThongKeDTO("Hình ảnh sản phẩm", new HinhAnhSanPhamRepository().dem(), a + "san-pham"));
-        ds.add(new OThongKeDTO("Nhân viên", new NhanVienRepository().dem(), a + "nhan-vien"));
-        ds.add(new OThongKeDTO("Khách hàng", khachHangRepo.dem(), a + "khach-hang"));
-        ds.add(new OThongKeDTO("Chương trình khuyến mãi", khuyenMaiRepo.dem(), a + "khuyen-mai"));
-        ds.add(new OThongKeDTO("Chi tiết khuyến mãi", new ChiTietChuongTrinhKhuyenMaiRepository().dem(), a + "khuyen-mai"));
-        ds.add(new OThongKeDTO("Phiếu giảm giá", new PhieuGiamGiaRepository().dem(), a + "phieu-giam-gia"));
-        ds.add(new OThongKeDTO("Lượt dùng phiếu", new SuDungPhieuGiamGiaRepository().dem(), a + "phieu-giam-gia/su-dung"));
-        ds.add(new OThongKeDTO("Hóa đơn", hoaDonRepo.dem(), a + "don-hang"));
-        ds.add(new OThongKeDTO("Hóa đơn chi tiết", new HoaDonChiTietRepository().dem(), a + "don-hang"));
-        // note code nhu nay nhe ban: Lich su trang thai co trang rieng /wp-admin/lich-su-trang-thai (truoc do tro nham ve don-hang)
-        ds.add(new OThongKeDTO("Lịch sử trạng thái", new LichSuTrangThaiHoaDonRepository().dem(), a + "lich-su-trang-thai"));
-        return ds;
     }
 }

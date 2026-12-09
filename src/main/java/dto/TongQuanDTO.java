@@ -49,6 +49,4 @@ public class TongQuanDTO {
     public List<HoaDon> getDonGanDay() { return donGanDay; }
     public List<ChiTietSanPham> getTonKhoThap() { return tonKhoThap; }
     public List<Object[]> getTopBanChay() { return topBanChay; }
-    public List<OThongKeDTO> thongKeBang;   // 18 bang (vao khu "bang", cung hang voi donGanDay, tonKhoThap)
-    public List<OThongKeDTO> getThongKeBang() { return thongKeBang; }   // vao khu getter
 }

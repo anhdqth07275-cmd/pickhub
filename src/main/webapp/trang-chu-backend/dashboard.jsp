@@ -144,18 +144,4 @@
     <c:if test="${empty tq.coCauDanhMuc}"><div class="empty">Tháng này chưa có đơn hoàn thành</div></c:if>
 </div>
 
-<%-- note code nhu nay nhe ban: tong quan du lieu 18 bang, THU GON san (the details). Bam vao o nao -> mo trang quan ly cua bang do --%>
-<details class="data-overview">
-    <summary>Tổng quan dữ liệu (18 bảng) - bấm vào từng ô để mở trang quản lý</summary>
-    <div class="tiles">
-        <c:forEach items="${tq.thongKeBang}" var="o">
-            <%-- note code nhu nay nhe ban: o nao vai tro hien tai khong duoc vao (nhan vien + khuyen mai/phieu giam gia/nhan vien) thi an, tranh bam vao bi loi 403 --%>
-            <c:if test="${ph:coQuyen(sessionScope.taiKhoan.vaiTro, o.duongDan)}">
-                <a class="tile" href="${ctx}${o.duongDan}" title="Mở trang ${o.ten}">
-                    <b>${o.soDong}</b><span>${o.ten}</span>
-                </a>
-            </c:if>
-        </c:forEach>
-    </div>
-</details>
 <%@ include file="/trang-chu-backend/layout/footer.jspf" %>
