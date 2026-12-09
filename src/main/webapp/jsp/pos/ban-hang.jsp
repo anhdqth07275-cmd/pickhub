@@ -238,6 +238,7 @@
         <h2>Thanh toán thành công</h2>
         <div class="so muted">Mã hóa đơn: <b id="tc-ma"></b></div>
         <div class="so">Tổng tiền: <b id="tc-tong"></b></div>
+        <div class="so">Tiền khách trả: <b id="tc-khach"></b></div>
         <div class="so muted" id="tc-pt"></div>
         <div class="so muted" id="tc-diem"></div>
         <div class="so" id="tc-thua-dong">Tiền thừa trả khách: <b id="tc-thua" style="color:#dc2626"></b></div>

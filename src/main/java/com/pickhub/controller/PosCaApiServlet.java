@@ -81,8 +81,8 @@ public class PosCaApiServlet extends HttpServlet {
         loi.printStackTrace();
         for (Throwable t = loi; t != null; t = t.getCause()) {
             String m = t.getMessage();
-            if (m != null && (m.contains("CaBanHang") || m.contains("PhieuThuChi") || m.contains("maCaBanHang"))) {
-                ServletUtil.guiJson(phanHoi, 500, JsonUtil.loi("CSDL chưa có bảng ca bán hàng. Hãy chạy file sql/08_Migration_CaBanHang.sql trong SQL Server rồi thử lại."));
+            if (m != null && (m.contains("CaBanHang") || m.contains("PhieuThuChi") || m.contains("maCaBanHang") || m.contains("tongTienNhan") || m.contains("tongTienThua"))) {
+                ServletUtil.guiJson(phanHoi, 500, JsonUtil.loi("CSDL chưa có bảng ca bán hàng. Hãy chạy file sql/08_Migration_CaBanHang.sql và sql/09_Migration_CaBanHang_ChiTiet.sql trong SQL Server rồi thử lại."));
                 return;
             }
         }

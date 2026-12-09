@@ -18,6 +18,7 @@ public class PhieuThuChi {
     private BigDecimal soTien;
     private String lyDo;
     private Long maNguoiTao;
+    private String phuongThuc = "TIEN_MAT";   // TIEN_MAT | CHUYEN_KHOAN | THE (phieu cu / POS mac dinh tien mat)
     private LocalDateTime ngayTao;
 
     @PrePersist
@@ -37,6 +38,8 @@ public class PhieuThuChi {
     public void setSoTien(BigDecimal soTien) { this.soTien = soTien; }
     public String getLyDo() { return lyDo; }
     public void setLyDo(String lyDo) { this.lyDo = lyDo; }
+    public String getPhuongThuc() { return phuongThuc; }
+    public void setPhuongThuc(String phuongThuc) { this.phuongThuc = phuongThuc; }
     public Long getMaNguoiTao() { return maNguoiTao; }
     public void setMaNguoiTao(Long maNguoiTao) { this.maNguoiTao = maNguoiTao; }
     public LocalDateTime getNgayTao() { return ngayTao; }

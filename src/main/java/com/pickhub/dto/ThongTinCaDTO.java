@@ -32,6 +32,11 @@ public class ThongTinCaDTO {
                 + ",\"chuyenKhoan\":" + JsonUtil.so(soLieu.getTongChuyenKhoan())
                 + ",\"tongThu\":" + JsonUtil.so(soLieu.getTongThu())
                 + ",\"tongChi\":" + JsonUtil.so(soLieu.getTongChi())
+                + ",\"tienThua\":" + JsonUtil.so(soLieu.getTienThuaTraKhach())
+                + ",\"tienMatNhan\":" + JsonUtil.so(soLieu.getTienMatNhan())
+                + ",\"tongThe\":" + JsonUtil.so(soLieu.getTongThe())
+                + ",\"thuKhac\":" + JsonUtil.so(soLieu.getTongThuKhac())
+                + ",\"chiKhac\":" + JsonUtil.so(soLieu.getTongChiKhac())
                 + ",\"tienDuKien\":" + JsonUtil.so(tienDuKien) + "}";
     }
 }

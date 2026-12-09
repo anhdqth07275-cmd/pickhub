@@ -1,6 +1,9 @@
 package com.pickhub.service.impl;
 
+import com.pickhub.dto.ChiTietCaDTO;
 import com.pickhub.dto.DongCaBanHangDTO;
+import com.pickhub.dto.DongHoaDonCaDTO;
+import com.pickhub.dto.DongPhieuThuChiDTO;
 import com.pickhub.dto.SoLieuCaDTO;
 import com.pickhub.dto.ThongTinCaDTO;
 import com.pickhub.entity.CaBanHang;
@@ -112,6 +115,100 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         caRepository.themPhieuThuChi(phieu);
     }
 
+    // ==================== PHIEU THU / CHI TU TRANG QUAN LY (/wp-admin) ====================
+    @Override
+    public void themPhieuThuChiChoCa(Long maCa, Long maNguoiTao, String loai, String phuongThuc, BigDecimal soTien, String lyDo) {
+        if (maNguoiTao == null) {
+            throw new NghiepVuException("Chưa đăng nhập");
+        }
+        CaBanHang ca = caRepository.timCaTheoId(maCa);
+        if (ca == null) {
+            throw new NghiepVuException("Không tìm thấy ca bán hàng");
+        }
+        // note code nhu nay nhe ban: ca DA DONG thi khong them / sua phieu nua - giu nguyen so lieu lich su da chup luc chot ca
+        if (!"MO".equals(ca.getTrangThai())) {
+            throw new NghiepVuException("Ca đã chốt, không thể thêm phiếu thu / chi");
+        }
+        String loaiSach = loai == null ? "" : loai.trim().toUpperCase();
+        if (!"THU".equals(loaiSach) && !"CHI".equals(loaiSach)) {
+            throw new NghiepVuException("Loại phiếu không hợp lệ");
+        }
+        String ptSach = phuongThuc == null || phuongThuc.trim().isEmpty() ? "TIEN_MAT" : phuongThuc.trim().toUpperCase();
+        if (!"TIEN_MAT".equals(ptSach) && !"CHUYEN_KHOAN".equals(ptSach) && !"THE".equals(ptSach)) {
+            throw new NghiepVuException("Phương thức / dòng tiền không hợp lệ");
+        }
+        kiemTraTien(soTien, "Số tiền", false);
+        String lyDoSach = lyDo == null ? "" : lyDo.trim();
+        if (lyDoSach.isEmpty()) {
+            throw new NghiepVuException("Vui lòng nhập lý do thu / chi");
+        }
+        if (lyDoSach.length() > 255) {
+            throw new NghiepVuException("Lý do tối đa 255 ký tự");
+        }
+        // note code nhu nay nhe ban: chi phieu CHI TIEN MAT moi bi gioi han boi tien dang co trong ket (chuyen khoan / the khong dung ket)
+        if ("CHI".equals(loaiSach) && "TIEN_MAT".equals(ptSach)) {
+            BigDecimal tienTrongKet = tinhTienDuKien(ca, caRepository.tinhSoLieu(ca.getMaCaBanHang()));
+            if (soTien.compareTo(tienTrongKet) > 0) {
+                throw new NghiepVuException("Tiền mặt trong két chỉ còn " + DinhDangUtil.tien(tienTrongKet) + " đ, không thể chi quá số này");
+            }
+        }
+        PhieuThuChi phieu = new PhieuThuChi();
+        phieu.setMaCaBanHang(ca.getMaCaBanHang());
+        phieu.setLoai(loaiSach);
+        phieu.setPhuongThuc(ptSach);
+        phieu.setSoTien(soTien);
+        phieu.setLyDo(lyDoSach);
+        phieu.setMaNguoiTao(maNguoiTao);
+        caRepository.themPhieuThuChi(phieu);
+    }
+
+    // ==================== XEM CHI TIET CA (admin) ====================
+    @Override
+    public ChiTietCaDTO xemChiTietCa(Long maCa) {
+        Object[] kq = caRepository.timCaKemTen(maCa);
+        if (kq == null) {
+            return null;
+        }
+        CaBanHang ca = (CaBanHang) kq[0];
+        SoLieuCaDTO soLieu;
+        BigDecimal tienDuKien;
+        if ("DONG".equals(ca.getTrangThai())) {
+            // note code nhu nay nhe ban: ca DA DONG doc lai so da CHUP luc chot (khong tinh lai) de lich su khong doi
+            soLieu = new SoLieuCaDTO(ca.getTongDoanhThu(), ca.getTongTienMat(), ca.getTongChuyenKhoan(), ca.getTongThu(), ca.getTongChi(),
+                    ca.getTongTienThua(), ca.getTongTienNhan(), ca.getTongThe(), ca.getTongThuKhac(), ca.getTongChiKhac());
+            tienDuKien = ca.getTienDuKien();
+        } else {
+            soLieu = caRepository.tinhSoLieu(ca.getMaCaBanHang());
+            tienDuKien = tinhTienDuKien(ca, soLieu);
+        }
+
+        List<DongPhieuThuChiDTO> dsPhieu = new ArrayList<DongPhieuThuChiDTO>();
+        for (Object[] dong : caRepository.layPhieuTheoCa(maCa)) {
+            PhieuThuChi p = (PhieuThuChi) dong[0];
+            dsPhieu.add(new DongPhieuThuChiDTO(p.getLoai(), nhanPhuongThuc(p.getPhuongThuc()), "TIEN_MAT".equals(p.getPhuongThuc()),
+                    p.getSoTien(), p.getLyDo(), (String) dong[1], DinhDangUtil.ngayGio(p.getNgayTao())));
+        }
+        List<DongHoaDonCaDTO> dsHoaDon = new ArrayList<DongHoaDonCaDTO>();
+        for (Object[] dong : caRepository.layHoaDonTheoCa(maCa)) {
+            dsHoaDon.add(new DongHoaDonCaDTO((Long) dong[0], (String) dong[1], DinhDangUtil.ngayGio((LocalDateTime) dong[2]),
+                    nhanPhuongThuc((String) dong[6]), (BigDecimal) dong[3], (BigDecimal) dong[4], (BigDecimal) dong[5]));
+        }
+        return new ChiTietCaDTO(ca, (String) kq[1], (String) kq[2], soLieu, tienDuKien, dsPhieu, dsHoaDon);
+    }
+
+    private String nhanPhuongThuc(String ma) {
+        if (ma == null) {
+            return "";
+        }
+        switch (ma) {
+            case "TIEN_MAT": return "Tiền mặt";
+            case "CHUYEN_KHOAN": return "Chuyển khoản / QR";
+            case "THE": return "Thẻ";
+            case "NHIEU_HINH_THUC": return "Nhiều hình thức";
+            default: return ma;
+        }
+    }
+
     // ==================== CHOT CA ====================
     @Override
     public CaBanHang chotCa(Long maNhanVien, BigDecimal tienThucTe, String ghiChu) {
@@ -172,6 +269,12 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         ca.setTongChuyenKhoan(soLieu.getTongChuyenKhoan());
         ca.setTongThu(soLieu.getTongThu());
         ca.setTongChi(soLieu.getTongChi());
+        // note code nhu nay nhe ban: chup lai TOAN BO thanh phan luc chot ca (tien nhan, tien tra lai, the, thu chi khac) de doi chieu ve sau
+        ca.setTongTienNhan(soLieu.getTienMatNhan());
+        ca.setTongTienThua(soLieu.getTienThuaTraKhach());
+        ca.setTongThe(soLieu.getTongThe());
+        ca.setTongThuKhac(soLieu.getTongThuKhac());
+        ca.setTongChiKhac(soLieu.getTongChiKhac());
         ca.setTienDuKien(tienDuKien);
         ca.setTienThucTe(tienThucTe);
         ca.setChenhLech(chenhLech);
@@ -208,7 +311,11 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
      * (chuyen khoan / the khong nam trong ket nen khong cong vao).
      */
     private BigDecimal tinhTienDuKien(CaBanHang ca, SoLieuCaDTO soLieu) {
-        return ca.getTienDauCa().add(soLieu.getTongTienMat()).add(soLieu.getTongThu()).subtract(soLieu.getTongChi());
+        // note code nhu nay nhe ban: tien mat du kien trong ket = tien dau ca + TIEN MAT KHACH DUA + thu tien mat - chi tien mat - TIEN THUA TRA KHACH.
+        //   LUU Y tranh tru 2 lan: tongTienMat (soTien dong TIEN_MAT) la phan tien mat DA TRU tien thua roi, nen phai dung tienMatNhan
+        //   (= tongTienMat + tien thua) o ve cong, roi moi tru tien thua o ve tru. Chuyen khoan / the va phieu thu chi khong phai tien mat KHONG vao ket.
+        BigDecimal tienThua = soLieu.getTienThuaTraKhach() == null ? BigDecimal.ZERO : soLieu.getTienThuaTraKhach();
+        return ca.getTienDauCa().add(soLieu.getTienMatNhan()).add(soLieu.getTongThu()).subtract(soLieu.getTongChi()).subtract(tienThua);
     }
 
     private void kiemTraTien(BigDecimal soTien, String ten, boolean choPhepBangKhong) {

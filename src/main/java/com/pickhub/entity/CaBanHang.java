@@ -28,6 +28,13 @@ public class CaBanHang extends BaseEntity {
     private LocalDateTime ngayMoCa;
     private LocalDateTime ngayDongCa;
 
+    // ===== chup lai luc chot ca (sql/09_Migration_CaBanHang_ChiTiet.sql) =====
+    private BigDecimal tongTienNhan = BigDecimal.ZERO;   // tong tien MAT khach dua (chua tru tien thua)
+    private BigDecimal tongTienThua = BigDecimal.ZERO;   // tong tien thua da tra lai khach
+    private BigDecimal tongThe = BigDecimal.ZERO;        // doanh thu quet the (nam trong tongChuyenKhoan)
+    private BigDecimal tongThuKhac = BigDecimal.ZERO;    // phieu thu khong phai tien mat
+    private BigDecimal tongChiKhac = BigDecimal.ZERO;    // phieu chi khong phai tien mat
+
     public Long getMaCaBanHang() { return maCaBanHang; }
     public void setMaCaBanHang(Long maCaBanHang) { this.maCaBanHang = maCaBanHang; }
     public Long getMaNhanVien() { return maNhanVien; }
@@ -60,4 +67,14 @@ public class CaBanHang extends BaseEntity {
     public void setNgayMoCa(LocalDateTime ngayMoCa) { this.ngayMoCa = ngayMoCa; }
     public LocalDateTime getNgayDongCa() { return ngayDongCa; }
     public void setNgayDongCa(LocalDateTime ngayDongCa) { this.ngayDongCa = ngayDongCa; }
+    public BigDecimal getTongTienNhan() { return tongTienNhan; }
+    public void setTongTienNhan(BigDecimal tongTienNhan) { this.tongTienNhan = tongTienNhan; }
+    public BigDecimal getTongTienThua() { return tongTienThua; }
+    public void setTongTienThua(BigDecimal tongTienThua) { this.tongTienThua = tongTienThua; }
+    public BigDecimal getTongThe() { return tongThe; }
+    public void setTongThe(BigDecimal tongThe) { this.tongThe = tongThe; }
+    public BigDecimal getTongThuKhac() { return tongThuKhac; }
+    public void setTongThuKhac(BigDecimal tongThuKhac) { this.tongThuKhac = tongThuKhac; }
+    public BigDecimal getTongChiKhac() { return tongChiKhac; }
+    public void setTongChiKhac(BigDecimal tongChiKhac) { this.tongChiKhac = tongChiKhac; }
 }

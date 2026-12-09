@@ -28,6 +28,7 @@ public class BaoCaoExcel {
         x.sheetSanPham(d);
         x.sheetNhanVien(d);
         x.sheetCoCau(d);
+        x.sheetCaBanHang(d);
         x.wb.write(os);
         x.wb.close();
     }
@@ -379,6 +380,35 @@ public class BaoCaoExcel {
         bang(s, r, new String[]{"Xếp hạng", "Tên nhân viên", "Đơn thành công", "Đơn POS", "Đơn ONLINE", "Tổng doanh thu", "Doanh thu TB/đơn", "Tỷ trọng đóng góp"},
                 "CTNNNMMP", rows, new Object[]{"", "TỔNG CỘNG", don, pos, onl, dt, tb, ty});
         s.setAutoFilter(new CellRangeAddress(dau, dau + rows.size(), 0, cot - 1));
+        s.createFreezePane(0, dau + 1);
+        hoanTat(s, cot);
+    }
+
+    // ------------------------------------------------------------ SHEET 6: CA BAN HANG
+    private void sheetCaBanHang(Map<String, Object> d) {
+        Sheet s = wb.createSheet("6. Ca bán hàng");
+        int cot = 13;
+        int r = tieuDe(s, 0, "CA BÁN HÀNG ĐÃ CHỐT TRONG KỲ", cot);
+        Row n = s.createRow(r++);
+        o(n, 0, "Doanh thu bán hàng (từ hóa đơn), Tiền thừa trả khách (tiền trả lại) và Thu/Chi phát sinh được tách riêng. Dòng tiền ròng = Doanh thu + Thu - Chi.", 'T', 0);
+        s.addMergedRegion(new CellRangeAddress(r - 1, r - 1, 0, cot - 1));
+
+        List<Object[]> rows = new ArrayList<>();
+        List<Map<String, Object>> dsCa = ds(d, "caBanHang");
+        if (dsCa != null) {
+            for (Map<String, Object> c : dsCa) {
+                BigDecimal rong = bd(c.get("doanhThu")).add(bd(c.get("thuPhatSinh"))).subtract(bd(c.get("chiPhatSinh")));
+                rows.add(new Object[]{"#" + c.get("maCa"), c.get("nhanVien"), c.get("dongCa"), c.get("doanhThu"), c.get("doanhThuTienMat"),
+                        c.get("doanhThuQr"), c.get("doanhThuThe"), c.get("tienNhan"), c.get("tienThua"), c.get("thuPhatSinh"),
+                        c.get("chiPhatSinh"), rong, c.get("chenhLech")});
+            }
+        }
+        Map<String, Object> t = mp(d, "tongCa");
+        int dau = r;
+        bang(s, r, new String[]{"Ca", "Thu ngân", "Đóng ca", "Doanh thu bán hàng", "Doanh thu tiền mặt", "Doanh thu QR/CK", "Doanh thu thẻ", "Khách đưa (tiền mặt)",
+                        "Tiền thừa trả khách", "Thu phát sinh", "Chi phát sinh", "Dòng tiền ròng", "Chênh lệch két"},
+                "CCDMMMMMMMMMM", rows, new Object[]{"TỔNG", "", "", t.get("doanhThu"), t.get("doanhThuTienMat"), t.get("doanhThuQr"), t.get("doanhThuThe"),
+                        t.get("tienNhan"), t.get("tienThua"), t.get("thuPhatSinh"), t.get("chiPhatSinh"), t.get("dongTienRong"), t.get("chenhLech")});
         s.createFreezePane(0, dau + 1);
         hoanTat(s, cot);
     }

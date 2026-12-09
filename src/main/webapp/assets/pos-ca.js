@@ -65,6 +65,10 @@
             $('ca-c-ck').textContent = tien(r.chuyenKhoan) + ' đ';
             $('ca-c-thu').textContent = tien(r.tongThu) + ' đ';
             $('ca-c-chi').textContent = tien(r.tongChi) + ' đ';
+            $('ca-c-nhan').textContent = tien(r.tienMatNhan) + ' đ';     // tien mat khach dua (chua tru tien thua)
+            $('ca-c-the').textContent = tien(r.tongThe) + ' đ';
+            $('ca-c-khac').textContent = 'thu ' + tien(r.thuKhac) + ' · chi ' + tien(r.chiKhac) + ' đ';
+            $('ca-c-thua').textContent = tien(r.tienThua) + ' đ';       // tien thua tra khach cua cac hoa don trong ca
             $('ca-c-dukien').textContent = tien(r.tienDuKien) + ' đ';
             $('ca-c-thucte').value = ''; $('ca-c-ghichu').value = '';
             $('ca-c-chenh').textContent = ''; $('ca-c-chenh').className = 'ca-chenh'; $('ca-chot-loi').textContent = '';
@@ -91,6 +95,7 @@
 
     // ---------- gan su kien ----------
     $('ca-mo-ok').addEventListener('click', moCa);
+    $('ca-sang-quan-ly').addEventListener('click', function () { location.href = CTX + '/wp-admin'; });   // nut "Sang trang quan ly" tren popup mo ca
     $('ca-dau-ca').addEventListener('input', function () { dinhDangO(this); });
     enterThi($('ca-dau-ca'), moCa);
 

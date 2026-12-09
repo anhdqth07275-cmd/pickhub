@@ -123,7 +123,58 @@ public class BaoCaoService {
         d.put("coCauDanhMuc", layCoCauDanhMuc(tu, den, kenh));
         d.put("coCauTrangThai", layCoCauTrangThai(kpi));
         d.put("hoaDon", layHoaDonDoiSoat(tu, den, kenh));
+        // CA BAN HANG: dong tien cac ca da dong trong ky (khong phu thuoc bo loc kenh vi ca chi co o quay)
+        List<Map<String, Object>> dsCa = layCaBanHang(tu, den);
+        d.put("caBanHang", dsCa);
+        d.put("tongCa", tongHopCa(dsCa));
         return d;
+    }
+
+    // ------------------------------------------------------------ CA BAN HANG
+    /**
+     * Cac ca DA DONG trong ky (theo ngayDongCa), lay so da CHUP luc chot ca (sql/09) nen khong doi sau khi dong ca.
+     * note code nhu nay nhe ban: tach 3 dong tien rieng - DOANH THU BAN HANG (tu hoa don), TIEN THUA TRA KHACH (tien tra lai, KHONG tru doanh thu, KHONG phai chi phi)
+     * va THU/CHI PHAT SINH (ngoai hoa don) - de khong cong gop hay tinh trung. Chua chay sql/09 thi tra danh sach rong, bao cao van chay binh thuong.
+     */
+    public List<Map<String, Object>> layCaBanHang(LocalDate tu, LocalDate den) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("tu", tu.atStartOfDay());
+        p.put("den", den.plusDays(1).atStartOfDay());
+        List<Map<String, Object>> ds = new ArrayList<>();
+        try {
+            for (Object[] r : query("SELECT c.maCaBanHang, n.hoTen, c.ngayMoCa, c.ngayDongCa, c.tienDauCa, c.tongDoanhThu, c.tongTienMat, "
+                    + "c.tongChuyenKhoan, c.tongThe, c.tongTienNhan, c.tongTienThua, c.tongThu, c.tongChi, c.tongThuKhac, c.tongChiKhac, "
+                    + "c.tienDuKien, c.tienThucTe, c.chenhLech "
+                    + "FROM dbo.CaBanHang c JOIN dbo.NhanVien n ON n.maNhanVien = c.maNhanVien "
+                    + "WHERE c.trangThai = 'DONG' AND c.ngayDongCa >= :tu AND c.ngayDongCa < :den ORDER BY c.ngayDongCa", p)) {
+                BigDecimal ck = bd(r[7]), the = bd(r[8]);
+                ds.add(row("maCa", lg(r[0]), "nhanVien", r[1], "moCa", thoiGian(r[2]), "dongCa", thoiGian(r[3]),
+                        "tienDauCa", bd(r[4]), "doanhThu", bd(r[5]), "doanhThuTienMat", bd(r[6]),
+                        "doanhThuQr", ck.subtract(the), "doanhThuThe", the,
+                        "tienNhan", bd(r[9]), "tienThua", bd(r[10]),
+                        "thuTienMat", bd(r[11]), "chiTienMat", bd(r[12]),
+                        "thuPhatSinh", bd(r[11]).add(bd(r[13])), "chiPhatSinh", bd(r[12]).add(bd(r[14])),
+                        "tienDuKien", bd(r[15]), "tienThucTe", bd(r[16]), "chenhLech", bd(r[17])));
+            }
+        } catch (RuntimeException e) {
+            e.printStackTrace();    // chua co cot moi (chua chay sql/09): bo qua muc nay
+        }
+        return ds;
+    }
+
+    /** Cong don cac ca de hien dong TONG tren bao cao. */
+    public Map<String, Object> tongHopCa(List<Map<String, Object>> dsCa) {
+        String[] khoa = {"doanhThu", "doanhThuTienMat", "doanhThuQr", "doanhThuThe", "tienNhan", "tienThua", "thuPhatSinh", "chiPhatSinh", "chenhLech"};
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("soCa", (long) dsCa.size());
+        for (String k : khoa) {
+            BigDecimal tong = BigDecimal.ZERO;
+            for (Map<String, Object> c : dsCa) tong = tong.add(bd(c.get(k)));
+            t.put(k, tong);
+        }
+        // doanh thu ban hang + thu phat sinh - chi phat sinh (tien thua KHONG tru vi doanh thu hoa don da la so tien thuc thu)
+        t.put("dongTienRong", bd(t.get("doanhThu")).add(bd(t.get("thuPhatSinh"))).subtract(bd(t.get("chiPhatSinh"))));
+        return t;
     }
 
     // ------------------------------------------------------------ KPI

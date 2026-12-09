@@ -13,7 +13,25 @@ public class HoaDonQuayDongDTO {
     private String phuongThuc;
     private int soMatHang;
     private BigDecimal tongTien;
+    private BigDecimal tienKhachDua;     // tien khach tra (snapshot luc thanh toan)
+    private BigDecimal tienThua;         // tien thua tra khach (snapshot luc thanh toan)
     private String trangThai;
+
+    public BigDecimal getTienKhachDua() {
+        return tienKhachDua;
+    }
+
+    public void setTienKhachDua(BigDecimal tienKhachDua) {
+        this.tienKhachDua = tienKhachDua;
+    }
+
+    public BigDecimal getTienThua() {
+        return tienThua;
+    }
+
+    public void setTienThua(BigDecimal tienThua) {
+        this.tienThua = tienThua;
+    }
 
     public Long getMaHoaDon() {
         return maHoaDon;

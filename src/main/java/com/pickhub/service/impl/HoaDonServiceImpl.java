@@ -37,6 +37,8 @@ public class HoaDonServiceImpl extends BaseServiceImpl implements IHoaDonService
             dong.setPhuongThuc(nhanPhuongThuc(hoaDon.getPhuongThucThanhToan()));
             dong.setSoMatHang(hoaDonRepository.timDongTheoHoaDon(hoaDon.getMaHoaDon()).size());
             dong.setTongTien(hoaDon.getTongTien());
+            dong.setTienKhachDua(hoaDon.getTienKhachDua());
+            dong.setTienThua(hoaDon.getTienThua());
             dong.setTrangThai(hoaDon.getTrangThai());
             ketQua.add(dong);
         }

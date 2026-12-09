@@ -366,6 +366,44 @@
         </div>
     </div>
 
+    <%-- CA BAN HANG: dong tien cac ca da dong trong ky (BaoCaoService.layCaBanHang / tongHopCa) --%>
+    <div class="section-title">Ca bán hàng đã chốt trong kỳ (${tongCa.soCa} ca)</div>
+    <div class="card table-wrap allow-break" style="padding:0">
+        <div class="tbl-scroll" style="padding-bottom:0">
+            <table class="tbl">
+                <tr><th>Ca</th><th>Thu ngân</th><th>Đóng ca</th><th class="num">Doanh thu bán hàng</th><th class="num">Tiền mặt</th><th class="num">QR / CK</th><th class="num">Thẻ</th>
+                    <th class="num">Khách đưa (tiền mặt)</th><th class="num">Tiền thừa trả khách</th><th class="num">Thu phát sinh</th><th class="num">Chi phát sinh</th><th class="num">Chênh lệch két</th></tr>
+                <c:forEach items="${caBanHang}" var="c">
+                    <tr>
+                        <td><a class="code" href="${ctx}/wp-admin/ca-ban-hang?id=${c.maCa}">#${c.maCa}</a></td>
+                        <td><c:out value="${c.nhanVien}"/></td>
+                        <td>${ph:ngayGio(c.dongCa)}</td>
+                        <td class="num">${ph:tien(c.doanhThu)}</td>
+                        <td class="num">${ph:tien(c.doanhThuTienMat)}</td>
+                        <td class="num">${ph:tien(c.doanhThuQr)}</td>
+                        <td class="num">${ph:tien(c.doanhThuThe)}</td>
+                        <td class="num">${ph:tien(c.tienNhan)}</td>
+                        <td class="num">${ph:tien(c.tienThua)}</td>
+                        <td class="num">+ ${ph:tien(c.thuPhatSinh)}</td>
+                        <td class="num">- ${ph:tien(c.chiPhatSinh)}</td>
+                        <td class="num">${ph:tien(c.chenhLech)}</td>
+                    </tr>
+                </c:forEach>
+                <c:if test="${empty caBanHang}"><tr><td colspan="12" class="empty">Không có ca nào được chốt trong kỳ</td></tr></c:if>
+                <c:if test="${not empty caBanHang}">
+                    <tr><td colspan="3"><b>TỔNG</b></td>
+                        <td class="num"><b>${ph:tien(tongCa.doanhThu)}</b></td><td class="num"><b>${ph:tien(tongCa.doanhThuTienMat)}</b></td>
+                        <td class="num"><b>${ph:tien(tongCa.doanhThuQr)}</b></td><td class="num"><b>${ph:tien(tongCa.doanhThuThe)}</b></td>
+                        <td class="num"><b>${ph:tien(tongCa.tienNhan)}</b></td><td class="num"><b>${ph:tien(tongCa.tienThua)}</b></td>
+                        <td class="num"><b>+ ${ph:tien(tongCa.thuPhatSinh)}</b></td><td class="num"><b>- ${ph:tien(tongCa.chiPhatSinh)}</b></td>
+                        <td class="num"><b>${ph:tien(tongCa.chenhLech)}</b></td></tr>
+                    <tr><td colspan="12" class="muted">Dòng tiền ròng của các ca = doanh thu bán hàng + thu phát sinh - chi phát sinh =
+                        <b>${ph:tien(tongCa.dongTienRong)}</b>. Tiền thừa trả khách là tiền trả lại, không cộng / trừ vào doanh thu (doanh thu đã là số tiền thực thu).</td></tr>
+                </c:if>
+            </table>
+        </div>
+    </div>
+
 </div><%-- /#baoCaoPage --%>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

@@ -24,4 +24,13 @@ public interface ICaBanHangRepository extends IBaseRepository {
 
     /** Moi phan tu = {CaBanHang, tenNhanVien}, ca moi nhat truoc. */
     List<Object[]> layDanhSachCa(int toiDa);
+
+    /** {CaBanHang, tenNhanVien, tenNguoiDong (null neu chua dong)} hoac null neu khong co ca. */
+    Object[] timCaKemTen(Long maCa);
+
+    /** Moi phan tu = {PhieuThuChi, tenNguoiTao}, cu nhat truoc. */
+    List<Object[]> layPhieuTheoCa(Long maCa);
+
+    /** Moi phan tu = {maHoaDon, maTraCuu, ngayDatHang, tongTien, tienKhachDua, tienThua, phuongThucThanhToan}: hoa don tai quay HOAN_THANH cua ca. */
+    List<Object[]> layHoaDonTheoCa(Long maCa);
 }

@@ -46,7 +46,7 @@
     </div>
     <div class="the-trang" style="padding:0;overflow-x:auto">
         <table class="bang">
-            <tr><th>Mã hóa đơn</th><th>Thời gian</th><th>Thu ngân</th><th>Khách</th><th>Thanh toán</th><th class="so">Mặt hàng</th><th class="so">Tổng tiền</th><th></th></tr>
+            <tr><th>Mã hóa đơn</th><th>Thời gian</th><th>Thu ngân</th><th>Khách</th><th>Thanh toán</th><th class="so">Mặt hàng</th><th class="so">Tổng tiền</th><th class="so">Khách trả</th><th class="so">Tiền thừa</th><th></th></tr>
             <c:forEach items="${danhSach}" var="d">
                 <tr>
                     <td><b>${d.maTraCuu}</b></td>
@@ -56,10 +56,12 @@
                     <td>${d.phuongThuc}</td>
                     <td class="so">${d.soMatHang}</td>
                     <td class="so"><b><fmt:formatNumber value="${d.tongTien}" pattern="#,##0"/> đ</b></td>
+                    <td class="so"><fmt:formatNumber value="${d.tienKhachDua}" pattern="#,##0"/> đ</td>
+                    <td class="so"><fmt:formatNumber value="${d.tienThua}" pattern="#,##0"/> đ</td>
                     <td class="so"><a class="btn sm line" target="_blank" href="${ctx}/pos/in-hoa-don?id=${d.maHoaDon}">Xem / In lại</a></td>
                 </tr>
             </c:forEach>
-            <c:if test="${empty danhSach}"><tr><td colspan="8" class="muted" style="text-align:center;padding:30px">Không có hóa đơn nào trong khoảng thời gian này</td></tr></c:if>
+            <c:if test="${empty danhSach}"><tr><td colspan="10" class="muted" style="text-align:center;padding:30px">Không có hóa đơn nào trong khoảng thời gian này</td></tr></c:if>
         </table>
     </div>
 </div>

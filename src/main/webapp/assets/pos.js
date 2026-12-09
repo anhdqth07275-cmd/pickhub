@@ -659,6 +659,8 @@
         $('tc-diem').textContent = kq.khach && !kq.khach.vangLai ? (kq.khach.ten + ' [' + kq.khach.tenHang + ']: ' + (kq.diemDung ? 'đã dùng ' + kq.diemDung + ' điểm · ' : '') + 'cộng ' + kq.diemCong + ' điểm · hiện có ' + kq.khach.diem + ' điểm') : '';
         $('tc-thua').textContent = tien(kq.tienThua) + ' đ';
         $('tc-thua-dong').style.display = kq.tienThua > 0 ? 'block' : 'none';
+        $('tc-khach').textContent = tien(kq.tienKhachDua) + ' đ';        // tien khach tra (tong cac hinh thuc)
+        $('tc-thua-dong').style.display = 'block';                       // luon hien tien thua (ke ca 0 d) de thu ngan doi chieu
         var linkIn = CTX + '/pos/in-hoa-don?id=' + kq.maHoaDon + '&tuDong=1';
         $('tc-in').onclick = function () { window.open(linkIn, '_blank', 'width=420,height=720'); };
         $('lop-tc').classList.add('mo');

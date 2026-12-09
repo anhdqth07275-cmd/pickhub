@@ -96,6 +96,11 @@
                 <td class="p"><fmt:formatNumber value="${tt.soTien}" pattern="#,##0"/></td>
             </tr>
         </c:forEach>
+        <%-- note code nhu nay nhe ban: hoa don KHONG co tien thua van in ro khach tra bao nhieu va tien thua = 0 (khong chi in moi tong tien) --%>
+        <c:if test="${not empty hoaDon.tienKhachDua && !(hoaDon.tienThua.signum() > 0)}">
+            <tr><td>Tổng khách đưa</td><td class="p"><fmt:formatNumber value="${hoaDon.tienKhachDua}" pattern="#,##0"/></td></tr>
+            <tr><td>Tiền thừa trả khách</td><td class="p">0</td></tr>
+        </c:if>
         <c:if test="${hoaDon.tienThua.signum() > 0}">
             <tr><td>Tổng khách đưa</td><td class="p"><fmt:formatNumber value="${hoaDon.tienKhachDua}" pattern="#,##0"/></td></tr>
             <tr><td>Tiền thừa trả khách</td><td class="p"><fmt:formatNumber value="${hoaDon.tienThua}" pattern="#,##0"/></td></tr>

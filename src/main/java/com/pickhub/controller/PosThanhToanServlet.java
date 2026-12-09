@@ -64,6 +64,7 @@ public class PosThanhToanServlet extends HttpServlet {
                     + ",\"maTraCuu\":" + JsonUtil.chuoi(hoaDon.getMaTraCuu())
                     + ",\"tongTien\":" + JsonUtil.so(hoaDon.getTongTien())
                     + ",\"tienThua\":" + JsonUtil.so(hoaDon.getTienThua())
+                    + ",\"tienKhachDua\":" + JsonUtil.so(hoaDon.getTienKhachDua())
                     + ",\"phuongThuc\":" + JsonUtil.chuoi(hoaDon.getPhuongThucThanhToan()) + "}");
         } catch (NghiepVuException loi) {
             DA_XU_LY.remove(maYeuCau);          // loi nghiep vu (het hang...) thi cho phep gui lai sau khi sua hoa don

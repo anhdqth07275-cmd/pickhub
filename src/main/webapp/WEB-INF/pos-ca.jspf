@@ -9,6 +9,8 @@
         <input type="text" id="ca-dau-ca" inputmode="numeric" placeholder="0" autocomplete="off">
         <div class="ca-loi" id="ca-mo-loi"></div>
         <button class="btn lime" id="ca-mo-ok" type="button">Mở ca</button>
+        <%-- note code nhu nay nhe ban: nut dieu huong sang trang quan ly, khong anh huong nghiep vu mo ca --%>
+        <button class="btn line" id="ca-sang-quan-ly" type="button" style="margin-top:8px;width:100%">Sang trang quản lý</button>
     </div>
 </div>
 
@@ -39,6 +41,10 @@
             <div><span>Doanh thu chuyển khoản / thẻ</span><b id="ca-c-ck"></b></div>
             <div><span>Tổng thu phát sinh</span><b id="ca-c-thu"></b></div>
             <div><span>Tổng chi</span><b id="ca-c-chi"></b></div>
+            <div><span>Tiền thừa trả khách (đã trừ vào két)</span><b id="ca-c-thua"></b></div>
+            <div><span>Tiền mặt nhận từ khách (khách đưa)</span><b id="ca-c-nhan"></b></div>
+            <div><span>Doanh thu thẻ</span><b id="ca-c-the"></b></div>
+            <div><span>Thu / chi khác (không qua két)</span><b id="ca-c-khac"></b></div>
             <div class="ca-tong"><span>Tiền mặt dự kiến trong két</span><b id="ca-c-dukien"></b></div>
         </div>
         <label class="ca-nhan">Tiền mặt thực tế đếm được (đ)</label>

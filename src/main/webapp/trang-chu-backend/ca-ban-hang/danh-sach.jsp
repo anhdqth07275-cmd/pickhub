@@ -39,6 +39,8 @@
                 </td>
                 <td><c:out value="${ca.ghiChu}"/></td>
                 <td>
+                    <%-- note code nhu nay nhe ban: nut xem chi tiet (tong ket doanh thu, thu chi phat sinh, tien thua, hoa don da ban cua ca) --%>
+                    <a class="btn line" href="${ctx}/wp-admin/ca-ban-hang?id=${ca.maCaBanHang}">Xem chi tiết</a>
                     <c:if test="${ca.trangThai == 'MO'}">
                         <form method="post" action="${ctx}/wp-admin/ca-ban-hang"
                               onsubmit="return confirm('Đóng cưỡng bức ca #${ca.maCaBanHang}? Hệ thống coi như tiền thực tế khớp tiền dự kiến.');">

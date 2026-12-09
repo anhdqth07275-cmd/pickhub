@@ -66,6 +66,7 @@ public class PosThanhToanThanhVienServlet extends HttpServlet {
                     + ",\"maTraCuu\":" + JsonUtil.chuoi(hoaDon.getMaTraCuu())
                     + ",\"tongTien\":" + JsonUtil.so(hoaDon.getTongTien())
                     + ",\"tienThua\":" + JsonUtil.so(hoaDon.getTienThua())
+                    + ",\"tienKhachDua\":" + JsonUtil.so(hoaDon.getTienKhachDua())
                     + ",\"phuongThuc\":" + JsonUtil.chuoi(hoaDon.getPhuongThucThanhToan())
                     + ",\"diemDung\":" + hoaDon.getDiemSuDung()
                     + ",\"diemCong\":" + hoaDon.getDiemCong()

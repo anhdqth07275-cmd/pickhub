@@ -41,6 +41,12 @@ public class HoaDonChiTietServlet extends BaseServlet {
         req.setAttribute("dongSanPham", chiTietRepo.timTheoHoaDon(id));
         req.setAttribute("lichSu", lichSuRepo.timTheoHoaDon(id));
         req.setAttribute("thanhToan", chuanBiThanhToan(id));       // phuong thuc thanh toan + so tien tung phuong thuc
+        // note code nhu nay nhe ban: tien khach tra + tien thua tra khach (snapshot luc thanh toan), JSP chi hien khi don co du lieu (don tai quay)
+        Object[] tienKhach = hoaDonRepo.timTienKhachTra(id);
+        if (tienKhach != null) {
+            req.setAttribute("tienKhachDua", new java.math.BigDecimal(String.valueOf(tienKhach[0])));
+            req.setAttribute("tienThuaTraKhach", tienKhach[1] == null ? java.math.BigDecimal.ZERO : new java.math.BigDecimal(String.valueOf(tienKhach[1])));
+        }
 
         // note code nhu nay nhe ban: tinh buoc ke tiep de JSP hien dung 1 nut (null = het luong, khong hien nut)
         TrangThaiHoaDon tt = TrangThaiHoaDon.tuChuoi(hd.getTrangThai());

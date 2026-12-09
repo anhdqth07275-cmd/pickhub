@@ -64,6 +64,11 @@
                 <tr><td colspan="5" class="num muted">Phương thức thanh toán</td><td class="num muted">Chưa ghi nhận</td></tr>
             </c:otherwise>
         </c:choose>
+        <%-- note code nhu nay nhe ban: don tai quay hien du 3 so: tong tien don can thanh toan (o tren), khach tra, tien thua tra khach --%>
+        <c:if test="${not empty tienKhachDua}">
+            <tr><td colspan="5" class="num">Tiền khách trả</td><td class="num">${ph:tien(tienKhachDua)}</td></tr>
+            <tr><td colspan="5" class="num">Tiền thừa trả khách</td><td class="num">${ph:tien(tienThuaTraKhach)}</td></tr>
+        </c:if>
     </table>
 </div>
 

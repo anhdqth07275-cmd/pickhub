@@ -41,6 +41,24 @@ public class HoaDonRepository extends BaseRepository<HoaDon> {
         }
     }
 
+    /**
+     * Tien khach tra + tien thua tra khach cua 1 hoa don (snapshot luc thanh toan tai quay): {tienKhachDua, tienThua}.
+     * Tra null neu hoa don khong co du lieu nay (don online) hoac CSDL chua co cot.
+     * note code nhu nay nhe ban: dung native SQL vi entity admin HoaDon khong map 2 cot nay (giong timThanhToan).
+     */
+    @SuppressWarnings("unchecked")
+    public Object[] timTienKhachTra(Long maHoaDon) {
+        try (Session s = moSession()) {
+            java.util.List<Object[]> ds = s.createNativeQuery(
+                    "SELECT tienKhachDua, tienThua FROM dbo.HoaDon WHERE maHoaDon = :id AND tienKhachDua IS NOT NULL")
+                    .setParameter("id", maHoaDon).list();
+            return ds.isEmpty() ? null : ds.get(0);
+        } catch (RuntimeException loi) {
+            loi.printStackTrace();
+            return null;
+        }
+    }
+
     public HoaDon timGioHangCuaKhach(Long maKhach) {
         try (Session s = moSession()) {
             return timGioHangCuaKhach(s, maKhach);
