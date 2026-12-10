@@ -12,6 +12,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +22,7 @@ import java.util.Map;
 
 /**
  * Gom so lieu cho trang Dashboard (module M8).
+ * Co bo loc thoi gian: homnay | 7ngay | thangnay | thangtruoc | tuychon (tu - den).
  */
 public class ThongKeService {
 
@@ -28,59 +32,128 @@ public class ThongKeService {
     private final ChuongTrinhKhuyenMaiRepository khuyenMaiRepo = new ChuongTrinhKhuyenMaiRepository();
 
     private static final String TON_THAP = "x.soLuongTon <= x.nguongCanhBaoTonKho";
+    private static final DateTimeFormatter NGAY_VN = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** kieuBieuDo: "ngay" (7 ngay gan nhat) hoac "thang" (6 thang gan nhat) */
+    /** Giu lai de code cu (Servlet chua sua) van chay: mac dinh loc "thang nay". */
     public TongQuanDTO layTongQuan(String kieuBieuDo) {
+        return layTongQuan(kieuBieuDo, "thangnay", null, null);
+    }
+
+    /**
+     * @param kieuBieuDo "ngay" (7 ngay gan nhat) hoac "thang" (6 thang gan nhat)
+     * @param ky         homnay | 7ngay | thangnay | thangtruoc | tuychon (sai / null -> thangnay)
+     * @param tuStr      yyyy-MM-dd, chi dung khi ky = tuychon
+     * @param denStr     yyyy-MM-dd, chi dung khi ky = tuychon
+     */
+    public TongQuanDTO layTongQuan(String kieuBieuDo, String ky, String tuStr, String denStr) {
         TongQuanDTO tq = new TongQuanDTO();
         LocalDate homNay = LocalDate.now();
 
-        // ---- cac moc thoi gian ----
-        LocalDateTime dauThang = homNay.withDayOfMonth(1).atStartOfDay();
-        LocalDateTime cuoiThang = dauThang.plusMonths(1);
-        LocalDateTime denHetHomNay = homNay.plusDays(1).atStartOfDay();
-        // note code nhu nay nhe ban: so sanh CUNG KY - thang nay moi chay N ngay thi thang truoc cung chi lay N ngay dau
-        // (neu so sanh ca thang truoc thi dau thang luon bi am). Math.min de thang truoc ngan hon (vd thang 2) khong bi tran sang thang sau
-        LocalDateTime dauThangTruoc = dauThang.minusMonths(1);
-        int soNgayThangTruoc = YearMonth.from(dauThangTruoc.toLocalDate()).lengthOfMonth();
-        LocalDateTime denCungKyTruoc = dauThangTruoc.plusDays(Math.min(homNay.getDayOfMonth(), soNgayThangTruoc));
+        // ---- 1. xac dinh khoang loc [tuNgay, denNgay] (gom ca 2 dau) ----
+        LocalDate tuNgay;
+        LocalDate denNgay;
+        String kyHopLe = ky == null ? "thangnay" : ky;
+        switch (kyHopLe) {
+            case "homnay":
+                tuNgay = homNay; denNgay = homNay;
+                tq.nhanKy = "hôm nay";
+                break;
+            case "7ngay":
+                tuNgay = homNay.minusDays(6); denNgay = homNay;
+                tq.nhanKy = "7 ngày qua";
+                break;
+            case "thangtruoc":
+                LocalDate dauThangTruoc = homNay.withDayOfMonth(1).minusMonths(1);
+                tuNgay = dauThangTruoc; denNgay = dauThangTruoc.withDayOfMonth(dauThangTruoc.lengthOfMonth());
+                tq.nhanKy = "tháng trước";
+                break;
+            case "tuychon":
+                LocalDate tu = docNgay(tuStr);
+                LocalDate den = docNgay(denStr);
+                if (tu == null || den == null) {                 // thieu / sai dinh dang -> ve thang nay
+                    kyHopLe = "thangnay";
+                    tuNgay = homNay.withDayOfMonth(1); denNgay = homNay;
+                    tq.nhanKy = "tháng này";
+                } else {
+                    if (den.isBefore(tu)) { LocalDate t = tu; tu = den; den = t; }   // nguoc thi doi cho
+                    if (den.isAfter(homNay)) den = homNay;                          // khong loc vao tuong lai
+                    if (tu.isAfter(den)) tu = den;
+                    tuNgay = tu; denNgay = den;
+                    tq.nhanKy = tuNgay.format(NGAY_VN) + " - " + denNgay.format(NGAY_VN);
+                }
+                break;
+            default:                                              // thangnay
+                kyHopLe = "thangnay";
+                tuNgay = homNay.withDayOfMonth(1); denNgay = homNay;
+                tq.nhanKy = "tháng này";
+        }
+        tq.ky = kyHopLe;
+        tq.tuNgay = tuNgay.toString();                            // yyyy-MM-dd de do lai vao o chon ngay
+        tq.denNgay = denNgay.toString();
 
-        // ---- cac the so ----
-        tq.doanhThuThang = thongKeRepo.doanhThu(dauThang, cuoiThang);
-        tq.tangTruongDoanhThu = tinhTangTruong(tq.doanhThuThang, thongKeRepo.doanhThu(dauThangTruoc, denCungKyTruoc));
+        LocalDateTime tuLuc = tuNgay.atStartOfDay();
+        LocalDateTime denLuc = denNgay.plusDays(1).atStartOfDay();    // dau tren KHONG gom
 
-        tq.donMoi = hoaDonRepo.demCoDieuKien("x.trangThai = 'CHO_XAC_NHAN'");
+        // ---- 2. ky TRUOC de tinh tang truong ----
+        // note: loc theo thang -> so voi cung ky thang truoc (dich lui 1 thang); loc theo ngay -> so voi khoang ngay lien truoc co do dai bang nhau
+        LocalDateTime truocTu;
+        LocalDateTime truocDen;
+        if ("thangnay".equals(kyHopLe) || "thangtruoc".equals(kyHopLe)) {
+            truocTu = tuLuc.minusMonths(1);
+            truocDen = denLuc.minusMonths(1);
+        } else {
+            long soNgay = ChronoUnit.DAYS.between(tuNgay, denNgay) + 1;
+            truocTu = tuLuc.minusDays(soNgay);
+            truocDen = tuLuc;
+        }
 
-        // note code nhu nay nhe ban: so khach = khach that (bo tai khoan "Khach le"); tang truong = so khach MOI cung ky
+        // ---- cac the so (theo ky da chon) ----
+        tq.doanhThuThang = thongKeRepo.doanhThu(tuLuc, denLuc);
+        tq.tangTruongDoanhThu = tinhTangTruong(tq.doanhThuThang, thongKeRepo.doanhThu(truocTu, truocDen));
+
+        tq.donMoi = hoaDonRepo.demCoDieuKien("x.trangThai = 'CHO_XAC_NHAN'");          // tinh THOI DIEM HIEN TAI, khong theo ky
+
+        // so khach = khach that (bo tai khoan "Khach le"), tong tat ca; khach MOI + tang truong theo ky
         tq.soKhachHang = thongKeRepo.demKhachThat();
-        tq.khachMoiThang = thongKeRepo.demKhachMoi(dauThang, denHetHomNay);
-        long khachMoiKyTruoc = thongKeRepo.demKhachMoi(dauThangTruoc, denCungKyTruoc);
+        tq.khachMoiThang = thongKeRepo.demKhachMoi(tuLuc, denLuc);
+        long khachMoiKyTruoc = thongKeRepo.demKhachMoi(truocTu, truocDen);
         tq.tangTruongKhachHang = tinhTangTruong(BigDecimal.valueOf(tq.khachMoiThang), BigDecimal.valueOf(khachMoiKyTruoc));
 
-        // note code nhu nay nhe ban: gia tri trung binh moi don = doanh thu thang / so don HOAN_THANH (chia 0 thi tra 0)
-        tq.soDonHoanThanhThang = thongKeRepo.demDonHoanThanh(dauThang, cuoiThang);
+        // gia tri trung binh moi don = doanh thu ky / so don HOAN_THANH trong ky (chia 0 thi tra 0)
+        tq.soDonHoanThanhThang = thongKeRepo.demDonHoanThanh(tuLuc, denLuc);
         tq.giaTriTrungBinhDon = tq.soDonHoanThanhThang == 0 ? BigDecimal.ZERO
                 : tq.doanhThuThang.divide(BigDecimal.valueOf(tq.soDonHoanThanhThang), 0, RoundingMode.HALF_UP);
 
-        // ---- khoi "Can xu ly" ----
+        // ---- khoi "Can xu ly" (viec ton dong NGAY BAY GIO, khong loc theo ky) ----
         tq.donChoXacNhan = tq.donMoi;
         tq.donDangGiao = hoaDonRepo.demCoDieuKien("x.trangThai = 'DANG_GIAO'");
         tq.tonKhoCanhBao = chiTietRepo.demCoDieuKien(TON_THAP);
         tq.khuyenMaiSapChay = khuyenMaiRepo.demCoDieuKien("x.trangThai = 'SAP_CHAY'");
 
-        // ---- bieu do ----
+        // ---- bieu do (giu nguyen: 7 ngay / 6 thang gan nhat) ----
         tq.kieuBieuDo = "thang".equals(kieuBieuDo) ? "thang" : "ngay";
         tq.bieuDo = "thang".equals(tq.kieuBieuDo) ? bieuDoThang(homNay) : bieuDoNgay(homNay);
-        tq.coCauDanhMuc = coCauDanhMuc(dauThang, cuoiThang);
+        tq.coCauDanhMuc = coCauDanhMuc(tuLuc, denLuc);
 
         // ---- cac bang ----
-        // note code nhu nay nhe ban: don gan day khong lay GIO_HANG (gio hang chua phai don hang)
+        // don gan day khong lay GIO_HANG (gio hang chua phai don hang); tonKhoThap / topBanChay giu nguyen
         tq.donGanDay = hoaDonRepo.layCoDieuKien("x.trangThai not in ('GIO_HANG','CHO_THANH_TOAN')", "x.ngayDatHang desc", 5);
         tq.tonKhoThap = chiTietRepo.layCoDieuKien(TON_THAP, "x.soLuongTon asc", 5);
         tq.topBanChay = thongKeRepo.topBanChay(5);
         return tq;
     }
 
-    // note code nhu nay nhe ban: tang truong % = (nay - truoc) / truoc * 100, lam tron 1 so le. Ky truoc = 0 thi khong chia duoc
+    /** yyyy-MM-dd -> LocalDate; null / rong / sai dinh dang -> null */
+    private LocalDate docNgay(String s) {
+        if (s == null || s.trim().isEmpty()) return null;
+        try {
+            return LocalDate.parse(s.trim());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    // tang truong % = (nay - truoc) / truoc * 100, lam tron 1 so le. Ky truoc = 0 thi khong chia duoc
     private TangTruongDTO tinhTangTruong(BigDecimal nay, BigDecimal truoc) {
         if (truoc.signum() == 0) return new TangTruongDTO("", "flat", false);
         BigDecimal phanTram = nay.subtract(truoc).multiply(BigDecimal.valueOf(100))
@@ -92,7 +165,7 @@ public class ThongKeService {
                 : new TangTruongDTO(so + "%", "down", true);            // so da co dau "-"
     }
 
-    // note code nhu nay nhe ban: ty trong moi danh muc = tien danh muc / tong tien * 100
+    // ty trong moi danh muc = tien danh muc / tong tien * 100
     private List<CoCauDanhMucDTO> coCauDanhMuc(LocalDateTime tu, LocalDateTime den) {
         List<Object[]> dong = thongKeRepo.doanhThuTheoDanhMuc(tu, den);
         BigDecimal tong = BigDecimal.ZERO;
@@ -144,7 +217,7 @@ public class ThongKeService {
         return taoCot(nhan, giaTri);
     }
 
-    // note code nhu nay nhe ban: chieu cao cot = gia tri / gia tri lon nhat * 100 (%). Cot cuoi cung la "hom nay" -> to mau xanh la
+    // chieu cao cot = gia tri / gia tri lon nhat * 100 (%). Cot cuoi cung la "hom nay" -> to mau xanh la
     private List<CotBieuDoDTO> taoCot(List<String> nhan, List<BigDecimal> giaTri) {
         BigDecimal max = BigDecimal.ZERO;
         for (BigDecimal v : giaTri) if (v.compareTo(max) > 0) max = v;
