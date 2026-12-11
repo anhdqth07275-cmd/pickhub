@@ -18,3 +18,18 @@
 .ss-trong { padding: 16px; text-align: center; color: #8a94a6; }
 .ss-ghi-chu { display: none; padding: 6px 14px 8px; font-size: 12px; color: #8a94a6; border-top: 1px solid #eef1f6; }
 select.ss-dang-mo { outline: 2px solid #3b82f6; outline-offset: 1px; }
+
+/* ---------- THEME (them sau): doi mau popup theo che do sang / toi cua web ----------
+   note code nhu nay nhe ban: dung bien --ph-* cua theme.css. Moi bien deu co GIA TRI DU PHONG la mau cu o tren,
+   nen trang nao khong nap theme.css (vd trang khach cu) van trang nhu truoc, khong bi anh huong. */
+.ss-khung { background: var(--ph-glass-solid, #fff); color: var(--ph-ink, #1b2433); border-color: var(--ph-field-border, #cfd6e4);
+    box-shadow: var(--ph-shadow-hover, 0 14px 36px rgba(15, 23, 42, .22)); font-family: var(--ph-font, inherit); }
+.ss-tim { background-color: var(--ph-field-bg, #fff); color: var(--ph-ink, #1b2433); border-color: var(--ph-field-border, #cfd6e4); }
+.ss-tim::placeholder { color: var(--ph-muted, #8a94a6); }
+.ss-tim:focus { border-color: var(--ph-accent-fill, #3b82f6); box-shadow: 0 0 0 3px var(--ph-ring, rgba(59, 130, 246, .18)); }
+.ss-it.sang { background: var(--ph-accent-soft-2, #e8f0ff); }
+.ss-it.chon { color: var(--ph-accent, #1d4ed8); }
+.ss-it.khoa { color: var(--ph-muted, #a3acba); }
+.ss-nhom, .ss-trong, .ss-ghi-chu { color: var(--ph-muted, #8a94a6); }
+.ss-ghi-chu { border-top-color: var(--ph-line, #eef1f6); }
+select.ss-dang-mo { outline-color: var(--ph-accent-fill, #3b82f6); }

@@ -16,6 +16,15 @@ public class HoaDonQuayDongDTO {
     private BigDecimal tienKhachDua;     // tien khach tra (snapshot luc thanh toan)
     private BigDecimal tienThua;         // tien thua tra khach (snapshot luc thanh toan)
     private String trangThai;
+    private Long maCaBanHang;            // ca ban hang cua hoa don (dung de loc theo ca o man hinh Hoa don POS)
+
+    public Long getMaCaBanHang() {
+        return maCaBanHang;
+    }
+
+    public void setMaCaBanHang(Long maCaBanHang) {
+        this.maCaBanHang = maCaBanHang;
+    }
 
     public BigDecimal getTienKhachDua() {
         return tienKhachDua;

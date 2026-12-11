@@ -1,6 +1,8 @@
 package controller;
 
+import com.pickhub.dto.CaLocDTO;
 import com.pickhub.dto.ChiTietCaDTO;
+import com.pickhub.dto.DongCaBanHangDTO;
 import com.pickhub.service.ICaBanHangService;
 import com.pickhub.service.impl.CaBanHangServiceImpl;
 import com.pickhub.util.DinhDangUtil;
@@ -13,6 +15,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import util.PhanQuyenUtil;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Admin -> Ca ban hang: /wp-admin/ca-ban-hang
@@ -25,6 +33,14 @@ import java.io.IOException;
 public class CaBanHangServlet extends BaseServlet {
 
     private final ICaBanHangService caService = new CaBanHangServiceImpl();
+
+    private LocalDate docNgay(String chuoi) {
+        try {
+            return chuoi.isEmpty() ? null : LocalDate.parse(chuoi);
+        } catch (DateTimeParseException loi) {
+            return null;
+        }
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -40,7 +56,40 @@ public class CaBanHangServlet extends BaseServlet {
             hienThi(req, resp, "ca-ban-hang/chi-tiet", "ca-ban-hang", "Chi tiết ca #" + maCaXem);
             return;
         }
-        req.setAttribute("dsCa", caService.layDanhSach());
+        // note code nhu nay nhe ban: LOC CA o Admin (giong POS) - loc ngay o Java tren danh sach da co, KHONG them SQL.
+        //   Ca duoc giu lai neu khoang [ngay mo, ngay dong] giao voi [Tu ngay, Den ngay] va (neu co chon) dung ma ca.
+        LocalDate tuNgay = docNgay(docChuoi(req, "tuNgay"));
+        LocalDate denNgay = docNgay(docChuoi(req, "denNgay"));
+        if (tuNgay != null && denNgay != null && denNgay.isBefore(tuNgay)) {
+            denNgay = tuNgay;
+        }
+        Long maCaLoc = docLong(req, "maCa");
+        List<CaLocDTO> tatCaCa = caService.layCaDeLoc(null);
+        List<DongCaBanHangDTO> dsCa = caService.layDanhSach();
+        if (tuNgay != null || denNgay != null || maCaLoc != null) {
+            Set<Long> giuLai = new HashSet<Long>();
+            for (CaLocDTO ca : tatCaCa) {
+                LocalDate mo = LocalDate.parse(ca.getNgayMo());
+                LocalDate dong = ca.getNgayDong().isEmpty() ? LocalDate.MAX : LocalDate.parse(ca.getNgayDong());   // ca dang mo: chua co ngay dong
+                boolean trongNgay = (denNgay == null || !mo.isAfter(denNgay)) && (tuNgay == null || !dong.isBefore(tuNgay));
+                boolean dungCa = maCaLoc == null || maCaLoc.equals(ca.getMaCa());
+                if (trongNgay && dungCa) {
+                    giuLai.add(ca.getMaCa());
+                }
+            }
+            List<DongCaBanHangDTO> daLoc = new ArrayList<DongCaBanHangDTO>();
+            for (DongCaBanHangDTO dong : dsCa) {
+                if (giuLai.contains(dong.getMaCaBanHang())) {
+                    daLoc.add(dong);
+                }
+            }
+            dsCa = daLoc;
+        }
+        req.setAttribute("dsCa", dsCa);
+        req.setAttribute("danhSachCa", tatCaCa);          // do vao o chon ca (WEB-INF/loc-ca.jspf)
+        req.setAttribute("maCaChon", maCaLoc);
+        req.setAttribute("tuNgay", tuNgay == null ? "" : tuNgay.toString());
+        req.setAttribute("denNgay", denNgay == null ? "" : denNgay.toString());
         hienThi(req, resp, "ca-ban-hang/danh-sach", "ca-ban-hang", "Ca bán hàng");
     }
 

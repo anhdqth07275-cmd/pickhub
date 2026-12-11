@@ -14,6 +14,9 @@
     <%-- note code nhu nay nhe ban: giao dien kinh mo xanh la (sang/toi). Nap SAU pos.css --%>
     <%@ include file="/WEB-INF/theme-head.jspf" %>
     <link rel="stylesheet" href="${ctx}/assets/pos-glass.css">
+    <%-- note code nhu nay nhe ban: o chon ca co thanh tim kiem (select-search) - giong man hinh ban hang --%>
+    <link rel="stylesheet" href="${ctx}/assets/select-search.css">
+    <script src="${ctx}/assets/select-search.js" defer></script>
 </head>
 <body style="height:auto">
 <header class="pos-top">
@@ -35,6 +38,7 @@
         <div style="flex:1"><label>Tìm mã hóa đơn / tên khách / SĐT</label><input type="text" name="tuKhoa" value="<c:out value='${param.tuKhoa}'/>"></div>
         <div><label>Từ ngày</label><input type="date" name="tuNgay" value="${tuNgay}"></div>
         <div><label>Đến ngày</label><input type="date" name="denNgay" value="${denNgay}"></div>
+        <%@ include file="/WEB-INF/loc-ca.jspf" %>
         <c:if test="${laQuanLy}">
             <div><label>&nbsp;</label><label class="chk-tat-ca"><input type="checkbox" name="tatCa" value="1" style="width:auto" ${xemTatCa ? 'checked' : ''}> Tất cả nhân viên</label></div>
         </c:if>

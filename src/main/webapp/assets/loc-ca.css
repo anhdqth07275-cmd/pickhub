@@ -1,0 +1,27 @@
+/* =====================================================================
+   THANH LOC CA (class .loc-bar) - dung bien mau --ph-* cua theme nen tu doi theo sang / toi.
+   note code nhu nay nhe ban: moi rule deu nam trong .loc-bar nen KHONG anh huong cac form khac.
+   ===================================================================== */
+.loc-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 16px; padding: 14px 18px; margin-bottom: 16px;
+    background: var(--ph-glass-2, #fff); border: 1px solid var(--ph-line, #e3e8f0); border-radius: 16px; box-shadow: var(--ph-shadow, none); }
+.loc-bar .loc-o { display: flex; flex-direction: column; gap: 6px; }
+.loc-bar label { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ph-muted, #6b7587); margin: 0; }
+
+/* o ngay + o chon ca: cung chieu cao, bo tron, vien xanh nhat, focus sang vien xanh */
+.loc-bar input[type="date"], .loc-bar select { height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; font: inherit; font-size: 14px;
+    background: var(--ph-field-bg, #fff); color: var(--ph-ink, #1b2433); border: 1px solid var(--ph-field-border, #cfd6e4); transition: border-color .2s, box-shadow .2s; }
+.loc-bar input[type="date"] { min-width: 158px; color-scheme: light; cursor: pointer; }
+[data-theme="dark"] .loc-bar input[type="date"] { color-scheme: dark; }       /* icon lich + bang chon ngay chuyen sang mau sang khi theme toi */
+.loc-bar input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .75; border-radius: 6px; padding: 3px; }
+.loc-bar input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background: var(--ph-accent-soft, rgba(22, 163, 74, .14)); }
+.loc-bar select { min-width: 320px; cursor: pointer; }
+.loc-bar input:focus, .loc-bar select:focus { outline: none; border-color: var(--ph-accent-fill, #3b82f6); box-shadow: 0 0 0 4px var(--ph-ring, rgba(59, 130, 246, .25)); }
+
+/* nut chon nhanh khoang ngay */
+.loc-bar .loc-nhanh { display: flex; gap: 6px; }
+.loc-bar .loc-nhanh button { height: 40px; padding: 0 12px; border-radius: 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--ph-accent-soft, rgba(22, 163, 74, .14)); color: var(--ph-accent, #166534); border: 1px solid transparent; transition: background-color .2s, color .2s; }
+.loc-bar .loc-nhanh button:hover { background: var(--ph-accent-fill, #15803d); color: var(--ph-accent-fg, #fff); }
+
+.loc-bar .loc-hanh-dong { display: flex; gap: 8px; margin-left: auto; }
+.loc-bar .loc-hanh-dong .btn { height: 40px; display: inline-flex; align-items: center; margin: 0; }

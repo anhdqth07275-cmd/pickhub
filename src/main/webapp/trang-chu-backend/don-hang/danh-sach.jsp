@@ -8,6 +8,10 @@
             <option value="${t}" ${param.trangThai == t ? 'selected' : ''}>${ph:nhan(t)}</option>
         </c:forTokens>
     </select>
+    <%-- note code nhu nay nhe ban: khoang ngay dat + CA LAM VIEC (giong Hoa don POS). Chon ngay truoc thi danh sach ca chi con cac ca trong khoang do --%>
+    <div><label class="muted">Từ ngày</label><input type="date" name="tuNgay" value="${tuNgay}"></div>
+    <div><label class="muted">Đến ngày</label><input type="date" name="denNgay" value="${denNgay}"></div>
+    <%@ include file="/WEB-INF/loc-ca.jspf" %>
     <button class="btn" type="submit">Lọc</button>
     <span class="muted">Chờ xác nhận: <b>${soChoXacNhan}</b></span>
 </form>

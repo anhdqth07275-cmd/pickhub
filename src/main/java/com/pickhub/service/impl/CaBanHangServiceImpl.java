@@ -1,6 +1,7 @@
 package com.pickhub.service.impl;
 
 import com.pickhub.dto.ChiTietCaDTO;
+import com.pickhub.dto.CaLocDTO;
 import com.pickhub.dto.DongCaBanHangDTO;
 import com.pickhub.dto.DongHoaDonCaDTO;
 import com.pickhub.dto.DongPhieuThuChiDTO;
@@ -17,6 +18,8 @@ import com.pickhub.util.NghiepVuException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangService {
@@ -300,6 +303,36 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
                 dto.capNhatSoLieuTrucTiep(soLieu, tinhTienDuKien(ca, soLieu));
             }
             ketQua.add(dto);
+        }
+        return ketQua;
+    }
+
+    // ==================== LOC CA O MAN HINH HOA DON POS ====================
+    @Override
+    public List<CaLocDTO> layCaDeLoc(Long maNhanVien) {
+        List<CaLocDTO> ketQua = new ArrayList<CaLocDTO>();
+        // note code nhu nay nhe ban: TAN DUNG lai ham layDanhSachCa co san (khong viet them SQL). Ham tra ca moi nhat truoc nen duyet nguoc de ca cu nam truoc
+        List<Object[]> dsCa = caRepository.layDanhSachCa(SO_CA_TOI_DA_TREN_TRANG);
+        // note code nhu nay nhe ban: danh so "Ca 1, Ca 2..." theo NGAY MO CA tren TAT CA cac ca (truoc khi loc nhan vien),
+        //   nen so ca cua 1 ngay luon giong nhau du ai xem (POS hay Admin, co tick "tat ca nhan vien" hay khong)
+        Map<String, Integer> demTheoNgay = new HashMap<String, Integer>();
+        for (int i = dsCa.size() - 1; i >= 0; i--) {
+            CaBanHang ca = (CaBanHang) dsCa.get(i)[0];
+            String ngayMo = ca.getNgayMoCa().toLocalDate().toString();
+            Integer stt = demTheoNgay.get(ngayMo);
+            stt = stt == null ? 1 : stt + 1;
+            demTheoNgay.put(ngayMo, stt);
+            // nhan vien thuong chi thay ca CUA MINH (khop voi viec chi xem hoa don cua minh)
+            if (maNhanVien != null && !maNhanVien.equals(ca.getMaNhanVien())) {
+                continue;
+            }
+            ketQua.add(new CaLocDTO(ca.getMaCaBanHang(),
+                    ca.getNgayMoCa().toLocalDate().toString(),
+                    ca.getNgayDongCa() == null ? "" : ca.getNgayDongCa().toLocalDate().toString(),
+                    DinhDangUtil.gioPhut(ca.getNgayMoCa()),
+                    DinhDangUtil.gioPhut(ca.getNgayDongCa()),
+                    (String) dsCa.get(i)[1],
+                    "MO".equals(ca.getTrangThai()), stt));
         }
         return ketQua;
     }

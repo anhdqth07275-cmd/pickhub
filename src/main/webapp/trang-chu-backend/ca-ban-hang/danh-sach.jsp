@@ -4,6 +4,26 @@
 <%-- CaBanHangServlet gui sang: dsCa (List<DongCaBanHangDTO>) --%>
 <fmt:setLocale value="vi_VN"/>
 
+<%-- note code nhu nay nhe ban: bo loc ca (giong Hoa don POS): chon khoang ngay -> o "Ca lam viec" chi con cac ca trong khoang do, co thanh tim kiem --%>
+<form class="toolbar loc-bar" method="get" action="${ctx}/wp-admin/ca-ban-hang">
+    <div class="loc-o"><label>Từ ngày</label><input type="date" name="tuNgay" value="${tuNgay}"></div>
+    <div class="loc-o"><label>Đến ngày</label><input type="date" name="denNgay" value="${denNgay}"></div>
+    <div class="loc-o"><label>Chọn nhanh</label>
+        <div class="loc-nhanh">
+            <button type="button" data-nhanh="homNay">Hôm nay</button>
+            <button type="button" data-nhanh="7ngay">7 ngày</button>
+            <button type="button" data-nhanh="thangNay">Tháng này</button>
+        </div>
+    </div>
+    <%@ include file="/WEB-INF/loc-ca.jspf" %>
+    <div class="loc-hanh-dong">
+        <button class="btn" type="submit">Lọc</button>
+        <c:if test="${not empty param.tuNgay || not empty param.denNgay || not empty param.maCa}">
+            <a class="btn line" href="${ctx}/wp-admin/ca-ban-hang">Bỏ lọc</a>
+        </c:if>
+    </div>
+</form>
+
 <div class="card table-wrap" style="padding:0">
     <table class="tbl">
         <tr>

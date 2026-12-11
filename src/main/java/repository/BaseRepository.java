@@ -109,6 +109,11 @@ public class BaseRepository<T> {
                 demQ.setParameter("tt", loc.getTrangThai().trim());
                 listQ.setParameter("tt", loc.getTrangThai().trim());
             }
+            // note code nhu nay nhe ban: tham so them cua dieuKienThem (chi co khi man hinh goi thamSo(...), cac man hinh khac map rong nen khong doi gi)
+            for (java.util.Map.Entry<String, Object> tham : loc.getThamSo().entrySet()) {
+                demQ.setParameter(tham.getKey(), tham.getValue());
+                listQ.setParameter(tham.getKey(), tham.getValue());
+            }
             long tongSo = demQ.uniqueResult();
             listQ.setFirstResult((loc.getTrang() - 1) * loc.getKichThuoc());   // bo qua cac dong cua trang truoc
             listQ.setMaxResults(loc.getKichThuoc());

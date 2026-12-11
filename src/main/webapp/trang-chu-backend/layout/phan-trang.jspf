@@ -12,6 +12,9 @@
                 <c:param name="trangThai" value="${param.trangThai}"/>
                 <c:param name="loai" value="${param.loai}"/>
                 <c:param name="canhBao" value="${param.canhBao}"/>
+                <c:param name="tuNgay" value="${param.tuNgay}"/>
+                <c:param name="denNgay" value="${param.denNgay}"/>
+                <c:param name="maCa" value="${param.maCa}"/>
             </c:url>
             <a class="${i == pt.trangHienTai ? 'on' : ''}" href="${lienKet}">${i}</a>
         </c:forEach>

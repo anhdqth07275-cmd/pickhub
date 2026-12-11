@@ -1,0 +1,19 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Bo loc CA LAM VIEC dung chung cho POS (Hoa don da ban) va Admin (Don hang). JS: assets/loc-ca.js
+     Can request attribute: danhSachCa (List<CaLocDTO>), maCaChon (Long, co the null).
+     Form chua fragment nay phai co 2 o ngay: name="tuNgay" va name="denNgay".
+     note code nhu nay nhe ban: <select> nay tu co THANH TIM KIEM nho select-search.js (go ngay 09/12, ten nhan vien, gio...).
+     Moi dong theo dang: dd/MM/yyyy - Ca N (gio mo - gio dong) - Ten nhan vien. Mac dinh luon la "Tat ca cac ca". --%>
+<div class="loc-ca-o"><label>Ca làm việc</label>
+    <select name="maCa" id="loc-ca" style="min-width:300px">
+        <option value="">Tất cả các ca</option>
+        <c:forEach items="${danhSachCa}" var="ca">
+            <option value="${ca.maCa}" ${maCaChon == ca.maCa ? 'selected' : ''}
+                    data-ngay-mo="${ca.ngayMo}" data-ngay-dong="${ca.ngayDong}" data-gio-mo="${ca.gioMo}" data-gio-dong="${ca.gioDong}"
+                    data-nv="<c:out value='${ca.tenNhanVien}'/>" data-dang-mo="${ca.dangMo}" data-stt="${ca.soThuTu}">Ca ${ca.soThuTu} - <c:out value="${ca.tenNhanVien}"/></option>
+        </c:forEach>
+    </select>
+</div>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/loc-ca.css">
+<script src="${pageContext.request.contextPath}/assets/loc-ca.js" defer></script>

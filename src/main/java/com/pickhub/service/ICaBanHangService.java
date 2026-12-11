@@ -1,6 +1,7 @@
 package com.pickhub.service;
 
 import com.pickhub.dto.ChiTietCaDTO;
+import com.pickhub.dto.CaLocDTO;
 import com.pickhub.dto.DongCaBanHangDTO;
 import com.pickhub.dto.ThongTinCaDTO;
 import com.pickhub.entity.CaBanHang;
@@ -30,6 +31,9 @@ public interface ICaBanHangService extends IBaseService {
     CaBanHang dongCuongChe(Long maCa, Long maNguoiDong, String ghiChu);
 
     List<DongCaBanHangDTO> layDanhSach();
+
+    /** Danh sach ca (cu nhat truoc) cho o loc o man hinh Hoa don POS. maNhanVien = null -> ca cua moi nhan vien. */
+    List<CaLocDTO> layCaDeLoc(Long maNhanVien);
 
     /** Quan ly them phieu thu / chi (kem phuong thuc: TIEN_MAT | CHUYEN_KHOAN | THE) vao 1 ca DANG MO. */
     void themPhieuThuChiChoCa(Long maCa, Long maNguoiTao, String loai, String phuongThuc, BigDecimal soTien, String lyDo);

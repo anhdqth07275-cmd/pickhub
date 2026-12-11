@@ -52,6 +52,10 @@ public class HoaDon extends BaseEntity {
 
     private LocalDateTime ngayDatHang;
 
+    // note code nhu nay nhe ban: map them cot maCaBanHang CHI DE DOC (loc don theo ca o Admin). insertable/updatable = false nen Admin khong bao gio ghi de cot nay
+    @Column(name = "maCaBanHang", insertable = false, updatable = false)
+    private Long maCaBanHang;
+
     @ManyToOne
     @JoinColumn(name = "maNhanVienXacNhan")
     private NhanVien nhanVienXacNhan;
