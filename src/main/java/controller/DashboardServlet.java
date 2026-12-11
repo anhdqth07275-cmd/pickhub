@@ -10,7 +10,7 @@ import service.ThongKeService;
 import java.io.IOException;
 
 /**
- * Trang chu backend: /wp-admin  (the so, bieu do doanh thu, viec can xu ly, don gan day, tong quan 18 bang).
+ * Trang chu backend: /wp-admin  (the so, bieu do doanh thu, viec can xu ly, don gan day, bo loc thoi gian).
  */
 @WebServlet({"/wp-admin", "/wp-admin/"})
 public class DashboardServlet extends BaseServlet {
@@ -19,8 +19,13 @@ public class DashboardServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        // note code nhu nay nhe ban: ?kieu=thang -> bieu do 6 thang, mac dinh la 7 ngay
-        TongQuanDTO tq = thongKeService.layTongQuan(docChuoi(req, "kieu"));
+        // ?kieu=thang -> bieu do 6 thang, mac dinh la 7 ngay
+        // ?ky=homnay|7ngay|thangnay|thangtruoc|tuychon (&tu=yyyy-MM-dd&den=yyyy-MM-dd khi tuychon), mac dinh thangnay
+        TongQuanDTO tq = thongKeService.layTongQuan(
+                docChuoi(req, "kieu"),
+                docChuoi(req, "ky"),
+                docChuoi(req, "tu"),
+                docChuoi(req, "den"));
         req.setAttribute("tq", tq);
         hienThi(req, resp, "dashboard", "dashboard", "Dashboard");
     }

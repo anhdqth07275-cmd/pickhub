@@ -7,15 +7,21 @@ import entity.HoaDon;
 
 /** Toan bo du lieu cho trang Dashboard. */
 public class TongQuanDTO {
+    // bo loc thoi gian (MOI)
+    public String ky = "thangnay";          // homnay | 7ngay | thangnay | thangtruoc | tuychon
+    public String tuNgay;                   // yyyy-MM-dd (khoang thoi gian THUC SU duoc ap dung)
+    public String denNgay;                  // yyyy-MM-dd
+    public String nhanKy = "tháng này";     // nhan hien tren giao dien
+
     // cac the so tren cung
-    public BigDecimal doanhThuThang = BigDecimal.ZERO;
+    public BigDecimal doanhThuThang = BigDecimal.ZERO;      // = doanh thu trong ky da chon
     public TangTruongDTO tangTruongDoanhThu;
     public long donMoi;
     public long soKhachHang;
-    public long khachMoiThang;
+    public long khachMoiThang;                              // = khach moi trong ky da chon
     public TangTruongDTO tangTruongKhachHang;
-    public BigDecimal giaTriTrungBinhDon = BigDecimal.ZERO;   // doanh thu thang / so don hoan thanh
-    public long soDonHoanThanhThang;
+    public BigDecimal giaTriTrungBinhDon = BigDecimal.ZERO;   // doanh thu ky / so don hoan thanh
+    public long soDonHoanThanhThang;                        // = so don hoan thanh trong ky
     // khoi "Can xu ly"
     public long donChoXacNhan;
     public long donDangGiao;
@@ -31,6 +37,10 @@ public class TongQuanDTO {
     public List<Object[]> topBanChay;       // {tenSanPham, tongSoLuong}
 
     // getter cho EL (JSP doc duoc ${tq.donMoi})
+    public String getKy() { return ky; }
+    public String getTuNgay() { return tuNgay; }
+    public String getDenNgay() { return denNgay; }
+    public String getNhanKy() { return nhanKy; }
     public BigDecimal getDoanhThuThang() { return doanhThuThang; }
     public TangTruongDTO getTangTruongDoanhThu() { return tangTruongDoanhThu; }
     public long getDonMoi() { return donMoi; }
@@ -49,6 +59,4 @@ public class TongQuanDTO {
     public List<HoaDon> getDonGanDay() { return donGanDay; }
     public List<ChiTietSanPham> getTonKhoThap() { return tonKhoThap; }
     public List<Object[]> getTopBanChay() { return topBanChay; }
-    public List<OThongKeDTO> thongKeBang;   // 18 bang (vao khu "bang", cung hang voi donGanDay, tonKhoThap)
-    public List<OThongKeDTO> getThongKeBang() { return thongKeBang; }   // vao khu getter
 }
