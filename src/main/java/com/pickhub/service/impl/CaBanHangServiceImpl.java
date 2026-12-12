@@ -26,6 +26,8 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
 
     private static final BigDecimal TIEN_TOI_DA = new BigDecimal("1000000000");     // 1 ty, chan nhap nham them so 0
     private static final int SO_CA_TOI_DA_TREN_TRANG = 200;
+    // note code nhu nay nhe ban: cau thong bao khi nhan vien vao POS ma cua hang chua mo ca (dung chung cho popup va khi thanh toan)
+    public static final String THONG_BAO_CHUA_MO_CA = "Ca chưa mở, hãy liên hệ quản lí/ quản trị viên";
 
     private final ICaBanHangRepository caRepository = new CaBanHangRepository();
 
@@ -36,10 +38,11 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
 
     @Override
     public Long layMaCaDeBan(Long maNhanVien) {
-        CaBanHang ca = caRepository.timCaDangMo(maNhanVien);
+        // note code nhu nay nhe ban: nhan vien khong tu mo ca => ban duoi ca ma quan ly / quan tri da mo (xem timCaDeBan)
+        CaBanHang ca = timCaDeBan(maNhanVien);
         // note code nhu nay nhe ban: CHUA MO CA THI KHONG DUOC THANH TOAN. Chan o server (khong chi o popup) de khong lach duoc bang F5 / goi API truc tiep
         if (ca == null) {
-            throw new NghiepVuException("Bạn chưa mở ca bán hàng. Hãy mở ca trước khi thanh toán");
+            throw new NghiepVuException(THONG_BAO_CHUA_MO_CA);
         }
         return ca.getMaCaBanHang();
     }
@@ -54,6 +57,28 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         return new ThongTinCaDTO(ca, soLieu, tinhTienDuKien(ca, soLieu));
     }
 
+    @Override
+    public ThongTinCaDTO xemCaDeBan(Long maNhanVien) {
+        CaBanHang ca = timCaDeBan(maNhanVien);
+        if (ca == null) {
+            return null;
+        }
+        SoLieuCaDTO soLieu = caRepository.tinhSoLieu(ca.getMaCaBanHang());
+        return new ThongTinCaDTO(ca, soLieu, tinhTienDuKien(ca, soLieu));
+    }
+
+    /**
+     * note code nhu nay nhe ban (PHAN QUYEN CA): chi QUAN_LY / QUAN_TRI moi mo + chot ca, nhan vien thuong chi BAN.
+     * Ca de ban cua 1 nguoi = ca dang mo cua chinh ho (du lieu cu), khong co thi lay ca dang mo moi nhat cua cua hang.
+     */
+    private CaBanHang timCaDeBan(Long maNhanVien) {
+        CaBanHang caCuaMinh = caRepository.timCaDangMo(maNhanVien);
+        if (caCuaMinh != null) {
+            return caCuaMinh;
+        }
+        return caRepository.timCaDangMoCuaHang();
+    }
+
     // ==================== MO CA ====================
     @Override
     public CaBanHang moCa(Long maNhanVien, BigDecimal tienDauCa) {
@@ -63,6 +88,10 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         kiemTraTien(tienDauCa, "Tiền đầu ca", true);
         if (caRepository.timCaDangMo(maNhanVien) != null) {
             throw new NghiepVuException("Bạn đang có ca chưa chốt");
+        }
+        // note code nhu nay nhe ban: ca la cua CA CUA HANG, nhan vien ban chung 1 ca => dang co ca mo (do quan ly khac mo) thi khong mo them
+        if (caRepository.timCaDangMoCuaHang() != null) {
+            throw new NghiepVuException("Cửa hàng đang có ca chưa chốt, hãy chốt ca đó trước khi mở ca mới");
         }
         CaBanHang ca = new CaBanHang();
         ca.setMaNhanVien(maNhanVien);
@@ -84,9 +113,9 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         if (maNhanVien == null) {
             throw new NghiepVuException("Chưa đăng nhập");
         }
-        CaBanHang ca = caRepository.timCaDangMo(maNhanVien);
+        CaBanHang ca = timCaDeBan(maNhanVien);
         if (ca == null) {
-            throw new NghiepVuException("Bạn chưa mở ca bán hàng");
+            throw new NghiepVuException(THONG_BAO_CHUA_MO_CA);
         }
         String loaiSach = loai == null ? "" : loai.trim().toUpperCase();
         if (!"THU".equals(loaiSach) && !"CHI".equals(loaiSach)) {
@@ -218,10 +247,11 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         if (maNhanVien == null) {
             throw new NghiepVuException("Chưa đăng nhập");
         }
-        // note code nhu nay nhe ban: thu ngan chi chot duoc ca DANG MO CUA CHINH MINH (lay theo nhan vien dang nhap, khong nhan ma ca tu trinh duyet)
-        CaBanHang ca = caRepository.timCaDangMo(maNhanVien);
+        // note code nhu nay nhe ban: chi chot ca DANG MO (lay theo nhan vien dang nhap, khong nhan ma ca tu trinh duyet).
+        //   Quyen QUAN_LY / QUAN_TRI duoc kiem tra o PosCaApiServlet; ca cua cua hang co the do quan ly khac mo nen dung timCaDeBan
+        CaBanHang ca = timCaDeBan(maNhanVien);
         if (ca == null) {
-            throw new NghiepVuException("Bạn chưa mở ca bán hàng");
+            throw new NghiepVuException("Cửa hàng chưa mở ca bán hàng");
         }
         return dongCa(ca, tienThucTe, ghiChu, maNhanVien, false);
     }

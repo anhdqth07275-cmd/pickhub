@@ -10,6 +10,9 @@ public interface ICaBanHangRepository extends IBaseRepository {
 
     CaBanHang timCaDangMo(Long maNhanVien);
 
+    /** Ca DANG MO moi nhat cua CA CUA HANG (do quan ly / quan tri mo), khong phan biet ai mo. null neu chua co ca nao mo. */
+    CaBanHang timCaDangMoCuaHang();
+
     CaBanHang timCaTheoId(Long maCa);
 
     /** Nhan vien da co ca MO roi (vi pham unique index) -> NghiepVuException. */

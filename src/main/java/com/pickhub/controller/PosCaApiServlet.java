@@ -38,8 +38,11 @@ public class PosCaApiServlet extends HttpServlet {
             return;
         }
         try {
-            ThongTinCaDTO thongTin = caService.xemCaHienTai(nhanVien.getMaNhanVien());
-            ServletUtil.guiJson(phanHoi, 200, thongTin == null ? ThongTinCaDTO.JSON_CHUA_MO : thongTin.toJson());
+            // note code nhu nay nhe ban: nhan vien thuong khong co ca rieng => lay ca dang mo cua cua hang (xemCaDeBan).
+            //   Tra kem co duocQuanLy de giao dien biet hien popup MO CA (quan ly) hay popup CHAN "Ca chua mo" (nhan vien)
+            boolean duocQuanLy = PhienPosUtil.laQuanLy(nhanVien);
+            ThongTinCaDTO thongTin = caService.xemCaDeBan(nhanVien.getMaNhanVien());
+            ServletUtil.guiJson(phanHoi, 200, thongTin == null ? ThongTinCaDTO.jsonChuaMo(duocQuanLy) : thongTin.toJson(duocQuanLy));
         } catch (RuntimeException loi) {
             xuLyLoiHeThong(phanHoi, loi);
         }
@@ -54,6 +57,11 @@ public class PosCaApiServlet extends HttpServlet {
         }
         Long maNhanVien = nhanVien.getMaNhanVien();
         String thaoTac = ServletUtil.docChuoi(yeuCau, "thaoTac");
+        // note code nhu nay nhe ban: PHAN QUYEN - nhan vien (NHAN_VIEN) KHONG duoc mo ca / chot ca. Chan o server de khong lach duoc bang cach goi API truc tiep
+        if (("mo".equals(thaoTac) || "chot".equals(thaoTac)) && !PhienPosUtil.laQuanLy(nhanVien)) {
+            ServletUtil.guiJson(phanHoi, 200, JsonUtil.loi("Chỉ quản lý hoặc quản trị viên mới được mở ca / chốt ca"));
+            return;
+        }
         try {
             if ("mo".equals(thaoTac)) {
                 caService.moCa(maNhanVien, DinhDangUtil.docTien(ServletUtil.docChuoi(yeuCau, "tienDauCa"), "Tiền đầu ca"));
@@ -65,7 +73,7 @@ public class PosCaApiServlet extends HttpServlet {
             } else if ("chot".equals(thaoTac)) {
                 CaBanHang ca = caService.chotCa(maNhanVien, DinhDangUtil.docTien(ServletUtil.docChuoi(yeuCau, "tienThucTe"), "Tiền thực tế"),
                         ServletUtil.docChuoi(yeuCau, "ghiChu"));
-                ServletUtil.guiJson(phanHoi, 200, "{\"ok\":true,\"chenhLech\":" + JsonUtil.so(ca.getChenhLech()) + ",\"thongBao\":\"Đã chốt ca\"}");
+                ServletUtil.guiJson(phanHoi, 200, "{\"ok\":true,\"maCa\":" + ca.getMaCaBanHang() + ",\"chenhLech\":" + JsonUtil.so(ca.getChenhLech()) + ",\"thongBao\":\"Đã chốt ca\"}");
             } else {
                 ServletUtil.guiJson(phanHoi, 200, JsonUtil.loi("Thao tác không hợp lệ"));
             }

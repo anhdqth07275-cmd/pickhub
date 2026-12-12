@@ -4,6 +4,9 @@
     'use strict';
     var HEADERS = {'Content-Type': 'application/x-www-form-urlencoded'};
     var tienDuKien = 0;
+    var maCaVuaChot = null;       // ma ca vua chot xong, dung cho nut "In phieu chot ca"
+    var dangChan = false;         // true khi dang hien popup CHAN (nhan vien, cua hang chua mo ca)
+    var timerKiemTra = null;
 
     function $(id) { return document.getElementById(id); }
     function tien(n) { return Math.round(Number(n) || 0).toLocaleString('vi-VN'); }
@@ -31,8 +34,24 @@
     // ---------- MO CA ----------
     function kiemTraCa() {
         layCa().then(function (r) {
-            // note code nhu nay nhe ban: chua mo ca -> bat popup bat buoc, khong co cach dong
-            if (r.ok && !r.dangMo) { $('ca-mo-loi').textContent = ''; moLop('lop-ca-mo'); $('ca-dau-ca').focus(); }
+            if (!r.ok) { return; }
+            // note code nhu nay nhe ban: nhan vien KHONG duoc chot ca => an nut "Chot ca" (server van chan neu goi API truc tiep)
+            if (r.duocQuanLy === false) {
+                $('btn-ca-chot').style.display = 'none';
+                // nhan vien: kiem tra lai moi 15 giay de biet quan ly da mo / da chot ca chua
+                if (!timerKiemTra) { timerKiemTra = setInterval(kiemTraCa, 15000); }
+            }
+            if (!r.dangMo) {
+                if (r.duocQuanLy === false) {
+                    // note code nhu nay nhe ban: NHAN VIEN + chua mo ca -> popup CHAN ban hang, khong co cach dong
+                    dangChan = true; moLop('lop-ca-chua-mo');
+                } else {
+                    // note code nhu nay nhe ban: QUAN LY / QUAN TRI + chua mo ca -> bat popup MO CA bat buoc, khong co cach dong
+                    $('ca-mo-loi').textContent = ''; moLop('lop-ca-mo'); $('ca-dau-ca').focus();
+                }
+            } else if (dangChan) {
+                location.reload();      // quan ly vua mo ca -> tai lai trang de nhan vien ban hang binh thuong
+            }
         }).catch(function () { });
     }
     function moCa() {
@@ -58,6 +77,7 @@
         layCa().then(function (r) {
             if (!r.ok) { toast(r.thongBao, true); return; }
             if (!r.dangMo) { kiemTraCa(); return; }
+            if (r.duocQuanLy === false) { toast('Chỉ quản lý hoặc quản trị viên mới được chốt ca', true); return; }
             tienDuKien = r.tienDuKien;
             $('ca-c-moluc').textContent = r.moLuc;
             $('ca-c-dau').textContent = tien(r.tienDauCa) + ' đ';
@@ -86,7 +106,11 @@
     }
     function xacNhanChot() {
         guiCa('chot', {tienThucTe: chiSo($('ca-c-thucte').value), ghiChu: $('ca-c-ghichu').value}).then(function (r) {
-            if (r.ok) { toast('Đã chốt ca'); dongLop('lop-ca-chot'); setTimeout(function () { location.reload(); }, 700); }   // tai lai -> popup mo ca hien lai
+            if (r.ok) {
+                // note code nhu nay nhe ban: chot xong KHONG tai lai ngay, hien popup co nut IN PHIEU CHOT CA (bam Dong moi tai lai -> popup mo ca hien lai)
+                toast('Đã chốt ca'); dongLop('lop-ca-chot');
+                maCaVuaChot = r.maCa; $('ca-xong-ma').textContent = '#' + r.maCa; moLop('lop-ca-chot-xong');
+            }
             else { $('ca-chot-loi').textContent = r.thongBao; }
         }).catch(function () { });
     }
@@ -110,6 +134,13 @@
     $('ca-chot-dong').addEventListener('click', function () { dongLop('lop-ca-chot'); });
     $('ca-c-thucte').addEventListener('input', function () { dinhDangO(this); tinhChenhLech(); });
     enterThi($('ca-c-ghichu'), xacNhanChot);
+
+    // ---------- IN PHIEU CHOT CA + DANG XUAT (popup moi) ----------
+    $('ca-xong-in').addEventListener('click', function () {
+        if (maCaVuaChot) { window.open(CTX + '/pos/in-phieu-chot-ca?id=' + maCaVuaChot + '&tuDong=1', '_blank'); }
+    });
+    $('ca-xong-dong').addEventListener('click', function () { dongLop('lop-ca-chot-xong'); location.reload(); });
+    $('ca-chua-mo-thoat').addEventListener('click', function () { location.href = CTX + '/dang-xuat'; });
 
     kiemTraCa();        // vao POS la kiem tra ca ngay
 })();

@@ -55,3 +55,23 @@
         <button class="btn lime" id="ca-chot-ok" type="button">Xác nhận chốt ca</button>
     </div>
 </div>
+
+<%-- note code nhu nay nhe ban: popup CHAN danh cho NHAN VIEN khi cua hang chua mo ca. Khong co nut dong / Esc, chi co dang xuat.
+     Nhan vien khong duoc mo ca - phai goi quan ly / quan tri vien. pos-ca.js tu kiem tra lai 15 giay/lan, quan ly mo ca xong thi tu tai trang. --%>
+<div class="lop-phu" id="lop-ca-chua-mo">
+    <div class="hop-vc ca-hop">
+        <div class="vc-dau"><h2>🔒 Chưa thể bán hàng</h2></div>
+        <div class="vc-ghi-chu" style="font-size:15px;font-weight:700">Ca chưa mở, hãy liên hệ quản lí/ quản trị viên</div>
+        <button class="btn line" id="ca-chua-mo-thoat" type="button" style="margin-top:8px;width:100%">Đăng xuất</button>
+    </div>
+</div>
+
+<%-- note code nhu nay nhe ban: hien SAU KHI chot ca thanh cong (chi quan ly / quan tri chot duoc) de in phieu chot ca ngay --%>
+<div class="lop-phu" id="lop-ca-chot-xong">
+    <div class="hop-vc ca-hop">
+        <div class="vc-dau"><h2>✅ Đã chốt ca</h2></div>
+        <div class="vc-ghi-chu">Ca <b id="ca-xong-ma"></b> đã được chốt. Bạn có thể in phiếu chốt ca ngay bây giờ.</div>
+        <button class="btn lime" id="ca-xong-in" type="button">🖨 In phiếu chốt ca</button>
+        <button class="btn line" id="ca-xong-dong" type="button" style="margin-top:8px;width:100%">Đóng</button>
+    </div>
+</div>

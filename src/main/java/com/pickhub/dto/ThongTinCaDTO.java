@@ -22,6 +22,17 @@ public class ThongTinCaDTO {
         this.tienDuKien = tienDuKien;
     }
 
+    /** Cua hang chua mo ca. duocQuanLy = true: hien popup MO CA; false (nhan vien): hien popup CHAN "Ca chua mo". */
+    public static String jsonChuaMo(boolean duocQuanLy) {
+        return "{\"ok\":true,\"dangMo\":false,\"duocQuanLy\":" + duocQuanLy + "}";
+    }
+
+    /** Nhu toJson() nhung them co duocQuanLy de pos-ca.js biet an nut "Chot ca" voi nhan vien. */
+    public String toJson(boolean duocQuanLy) {
+        String json = toJson();
+        return json.substring(0, json.length() - 1) + ",\"duocQuanLy\":" + duocQuanLy + "}";
+    }
+
     public String toJson() {
         return "{\"ok\":true,\"dangMo\":true"
                 + ",\"maCa\":" + ca.getMaCaBanHang()

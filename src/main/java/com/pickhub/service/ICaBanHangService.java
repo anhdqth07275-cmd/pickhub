@@ -19,6 +19,12 @@ public interface ICaBanHangService extends IBaseService {
     /** Thong tin + so lieu hien tai cua ca dang mo, null neu chua mo ca. */
     ThongTinCaDTO xemCaHienTai(Long maNhanVien);
 
+    /**
+     * Thong tin ca ma nguoi nay dang BAN duoi: ca cua chinh ho (neu co), khong thi ca dang mo cua cua hang
+     * (do quan ly / quan tri mo). null neu cua hang chua mo ca. Dung cho man hinh POS.
+     */
+    ThongTinCaDTO xemCaDeBan(Long maNhanVien);
+
     CaBanHang moCa(Long maNhanVien, BigDecimal tienDauCa);
 
     /** loai = THU | CHI. */

@@ -5,7 +5,13 @@
 <fmt:setLocale value="vi_VN"/>
 <c:set var="sl" value="${ct.soLieu}"/>
 
-<p><a href="${ctx}/wp-admin/ca-ban-hang">← Về danh sách ca</a></p>
+<p>
+    <a href="${ctx}/wp-admin/ca-ban-hang">← Về danh sách ca</a>
+    <%-- note code nhu nay nhe ban: chi ca DA CHOT moi co phieu chot ca de in. Mo tab moi, tu hien hop thoai in --%>
+    <c:if test="${ct.daDong}">
+        &nbsp;<a class="btn" target="_blank" href="${ctx}/pos/in-phieu-chot-ca?id=${ct.ca.maCaBanHang}&tuDong=1">🖨 In phiếu chốt ca</a>
+    </c:if>
+</p>
 
 <div class="card">
     <b>Ca #${ct.ca.maCaBanHang}</b> · Thu ngân: <c:out value="${ct.tenNhanVien}"/> ·

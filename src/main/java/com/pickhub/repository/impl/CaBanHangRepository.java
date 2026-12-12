@@ -30,6 +30,18 @@ public class CaBanHangRepository extends BaseRepository implements ICaBanHangRep
     }
 
     @Override
+    public CaBanHang timCaDangMoCuaHang() {
+        Session session = moSession();
+        try {
+            // note code nhu nay nhe ban: nhan vien KHONG tu mo ca, ho ban duoi ca ma quan ly / quan tri da mo => lay ca MO moi nhat cua cua hang
+            return session.createQuery("from CaBanHang c where c.trangThai = 'MO' order by c.ngayMoCa desc, c.maCaBanHang desc", CaBanHang.class)
+                    .setMaxResults(1).uniqueResult();
+        } finally {
+            session.close();
+        }
+    }
+
+    @Override
     public CaBanHang timCaTheoId(Long maCa) {
         if (maCa == null) {
             return null;
