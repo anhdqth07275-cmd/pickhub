@@ -273,6 +273,11 @@ public class CaBanHangServiceImpl extends BaseServiceImpl implements ICaBanHangS
         if (!"MO".equals(ca.getTrangThai())) {
             throw new NghiepVuException("Ca này đã được chốt");
         }
+        // note code nhu nay nhe ban: QUY TAC NGHIEP VU - chi NGUOI MO CA moi duoc dong ca do, khong ai dong ho (ke ca quan ly / quan tri).
+        //   Dat o ham dong CHUNG nen chan duoc ca 2 duong: chot ca o POS (chotCa) va dong cuong che o trang admin (dongCuongChe)
+        if (ca.getMaNhanVien() == null || !ca.getMaNhanVien().equals(maNguoiDong)) {
+            throw new NghiepVuException("Chỉ người mở ca mới có quyền đóng ca này");
+        }
         String ghiChuSach = ghiChu == null ? "" : ghiChu.trim();
         if (ghiChuSach.length() > 400) {
             throw new NghiepVuException("Ghi chú tối đa 400 ký tự");
