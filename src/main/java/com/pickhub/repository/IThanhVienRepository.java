@@ -44,16 +44,28 @@ public interface IThanhVienRepository extends IBaseRepository {
     // ---- du lieu man hinh Customer 360 ----
     List<HoaDon> layHoaDonCuaKhach(Long maKhachHang);
 
+    /** Nhu tren nhung chi lay don co ngay dat trong khoang [tu, den]; tu / den null = khong gioi han dau do. */
+    List<HoaDon> layHoaDonCuaKhach(Long maKhachHang, LocalDateTime tu, LocalDateTime den);
+
     Map<Long, List<HoaDonChiTiet>> layDongTheoHoaDon(List<Long> danhSachMaHoaDon);
 
     /** {so hoa don, tong tien, ngay mua gan nhat} cua cac hoa don HOAN_THANH. */
     Object[] thongKeKhach(Long maKhachHang);
 
+    /** Nhu tren nhung chi tinh trong khoang [tu, den]; tu / den null = khong gioi han dau do. */
+    Object[] thongKeKhach(Long maKhachHang, LocalDateTime tu, LocalDateTime den);
+
     List<LichSuDiem> layLichSuDiem(Long maKhachHang);
+
+    List<LichSuDiem> layLichSuDiem(Long maKhachHang, LocalDateTime tu, LocalDateTime den);
 
     List<LichSuHang> layLichSuHang(Long maKhachHang);
 
+    List<LichSuHang> layLichSuHang(Long maKhachHang, LocalDateTime tu, LocalDateTime den);
+
     List<ViVoucherKhach> layToanBoVi(Long maKhachHang);
+
+    List<ViVoucherKhach> layToanBoVi(Long maKhachHang, LocalDateTime tu, LocalDateTime den);
 
     // ---- voucher + vi ----
     List<ViVoucherKhach> layViChuaDung(Long maKhachHang);

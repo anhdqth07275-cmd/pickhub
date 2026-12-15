@@ -33,3 +33,16 @@
 .diem-tru { color:#dc2626; font-weight:700; }
 .kh-2cot { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 @media (max-width:900px) { .kh-2cot, .kh-form { grid-template-columns:1fr; } }
+
+/* ---------- LOC THOI GIAN TRANG CHI TIET KHACH ---------- */
+.loc-tg { margin: 0 0 16px; padding: 16px 18px; }
+.loc-tg .nhanh { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.loc-tg .nhanh button { background: var(--ph-glass-2, transparent); color: var(--ph-ink-2, inherit); border: 1px solid var(--ph-field-border, rgba(128,128,128,.35)); border-radius: 999px; padding: 7px 16px; font-size: 13.5px; font-weight: 600; font-family: inherit; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s, transform .15s; }
+.loc-tg .nhanh button:hover { border-color: var(--ph-accent-fill, #22c55e); color: var(--ph-accent, inherit); transform: translateY(-1px); }
+.loc-tg .nhanh button.dang-chon { background: var(--ph-accent-fill, #22c55e); border-color: var(--ph-accent-fill, #22c55e); color: var(--ph-accent-fg, #052e16); }
+.loc-tg .hang-nhap { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.loc-tg .o-nhap { display: flex; flex-direction: column; gap: 5px; flex: 1 1 210px; max-width: 280px; }
+.loc-tg .o-nhap label { font-size: 12.5px; font-weight: 600; color: var(--ph-muted, inherit); letter-spacing: .02em; }
+.loc-tg .o-nhap input[type=datetime-local] { height: 42px; padding: 0 12px; box-sizing: border-box; font-family: inherit; font-size: 14px; color-scheme: dark; }
+.loc-tg .nut { display: inline-flex; align-items: center; justify-content: center; height: 42px; box-sizing: border-box; padding: 0 22px; border-radius: 12px; font-size: 14px; font-weight: 700; font-family: inherit; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.loc-tg .loi-loc { color: #f87171; font-weight: 600; margin-top: 12px; font-size: 13.5px; }

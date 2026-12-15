@@ -225,11 +225,39 @@ public class ThanhVienRepository extends BaseRepository implements IThanhVienRep
     // =====================================================================
     @Override
     public List<HoaDon> layHoaDonCuaKhach(Long maKhachHang) {
+        return layHoaDonCuaKhach(maKhachHang, null, null);
+    }
+
+    /** Them dieu kien khoang thoi gian vao HQL (cot = ten truong ngay, vi du "h.ngayDatHang"). */
+    private static String dieuKienKhoang(String cot, LocalDateTime tu, LocalDateTime den) {
+        StringBuilder sb = new StringBuilder();
+        if (tu != null) {
+            sb.append(" and ").append(cot).append(" >= :tu");
+        }
+        if (den != null) {
+            sb.append(" and ").append(cot).append(" <= :den");
+        }
+        return sb.toString();
+    }
+
+    private static <T> org.hibernate.query.Query<T> ganKhoang(org.hibernate.query.Query<T> q, LocalDateTime tu, LocalDateTime den) {
+        if (tu != null) {
+            q.setParameter("tu", tu);
+        }
+        if (den != null) {
+            q.setParameter("den", den);
+        }
+        return q;
+    }
+
+    @Override
+    public List<HoaDon> layHoaDonCuaKhach(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
         Session session = moSession();
         try {
             // note code nhu nay nhe ban: chi lay don da HOAN_THANH (khong lay gio hang / hoa don cho / don huy)
-            return session.createQuery("from HoaDon h where h.khachHang.maKhachHang = :id and h.trangThai = 'HOAN_THANH' order by h.ngayDatHang desc, h.maHoaDon desc", HoaDon.class)
-                    .setParameter("id", maKhachHang).list();
+            String hql = "from HoaDon h where h.khachHang.maKhachHang = :id and h.trangThai = 'HOAN_THANH'"
+                    + dieuKienKhoang("h.ngayDatHang", tu, den) + " order by h.ngayDatHang desc, h.maHoaDon desc";
+            return ganKhoang(session.createQuery(hql, HoaDon.class).setParameter("id", maKhachHang), tu, den).list();
         } finally {
             session.close();
         }
@@ -261,11 +289,16 @@ public class ThanhVienRepository extends BaseRepository implements IThanhVienRep
 
     @Override
     public Object[] thongKeKhach(Long maKhachHang) {
+        return thongKeKhach(maKhachHang, null, null);
+    }
+
+    @Override
+    public Object[] thongKeKhach(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
         Session session = moSession();
         try {
-            return session.createQuery("select count(h), sum(h.tongTien), max(h.ngayDatHang) from HoaDon h "
-                    + "where h.khachHang.maKhachHang = :id and h.trangThai = 'HOAN_THANH'", Object[].class)
-                    .setParameter("id", maKhachHang).uniqueResult();
+            String hql = "select count(h), sum(h.tongTien), max(h.ngayDatHang) from HoaDon h "
+                    + "where h.khachHang.maKhachHang = :id and h.trangThai = 'HOAN_THANH'" + dieuKienKhoang("h.ngayDatHang", tu, den);
+            return ganKhoang(session.createQuery(hql, Object[].class).setParameter("id", maKhachHang), tu, den).uniqueResult();
         } finally {
             session.close();
         }
@@ -273,10 +306,15 @@ public class ThanhVienRepository extends BaseRepository implements IThanhVienRep
 
     @Override
     public List<LichSuDiem> layLichSuDiem(Long maKhachHang) {
+        return layLichSuDiem(maKhachHang, null, null);
+    }
+
+    @Override
+    public List<LichSuDiem> layLichSuDiem(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
         Session session = moSession();
         try {
-            return session.createQuery("from LichSuDiem l where l.maKhachHang = :id order by l.ngayTao desc, l.maLichSuDiem desc", LichSuDiem.class)
-                    .setParameter("id", maKhachHang).list();
+            String hql = "from LichSuDiem l where l.maKhachHang = :id" + dieuKienKhoang("l.ngayTao", tu, den) + " order by l.ngayTao desc, l.maLichSuDiem desc";
+            return ganKhoang(session.createQuery(hql, LichSuDiem.class).setParameter("id", maKhachHang), tu, den).list();
         } finally {
             session.close();
         }
@@ -284,10 +322,15 @@ public class ThanhVienRepository extends BaseRepository implements IThanhVienRep
 
     @Override
     public List<LichSuHang> layLichSuHang(Long maKhachHang) {
+        return layLichSuHang(maKhachHang, null, null);
+    }
+
+    @Override
+    public List<LichSuHang> layLichSuHang(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
         Session session = moSession();
         try {
-            return session.createQuery("from LichSuHang l where l.maKhachHang = :id order by l.ngayTao desc, l.maLichSuHang desc", LichSuHang.class)
-                    .setParameter("id", maKhachHang).list();
+            String hql = "from LichSuHang l where l.maKhachHang = :id" + dieuKienKhoang("l.ngayTao", tu, den) + " order by l.ngayTao desc, l.maLichSuHang desc";
+            return ganKhoang(session.createQuery(hql, LichSuHang.class).setParameter("id", maKhachHang), tu, den).list();
         } finally {
             session.close();
         }
@@ -295,10 +338,15 @@ public class ThanhVienRepository extends BaseRepository implements IThanhVienRep
 
     @Override
     public List<ViVoucherKhach> layToanBoVi(Long maKhachHang) {
+        return layToanBoVi(maKhachHang, null, null);
+    }
+
+    @Override
+    public List<ViVoucherKhach> layToanBoVi(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
         Session session = moSession();
         try {
-            return session.createQuery("from ViVoucherKhach v join fetch v.phieuGiamGia where v.maKhachHang = :id order by v.ngayDoi desc", ViVoucherKhach.class)
-                    .setParameter("id", maKhachHang).list();
+            String hql = "from ViVoucherKhach v join fetch v.phieuGiamGia where v.maKhachHang = :id" + dieuKienKhoang("v.ngayDoi", tu, den) + " order by v.ngayDoi desc";
+            return ganKhoang(session.createQuery(hql, ViVoucherKhach.class).setParameter("id", maKhachHang), tu, den).list();
         } finally {
             session.close();
         }

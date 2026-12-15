@@ -30,6 +30,12 @@ public interface IThanhVienService extends IBaseService {
     /** Man hinh xem chi tiet khach (Customer 360). */
     KhachHang360DTO xemChiTiet(Long maKhachHang);
 
+    /**
+     * Customer 360 co loc thoi gian: thong ke, lich su giao dich, sao ke diem, lich su thang hang, vi voucher chi lay trong khoang [tu, den].
+     * tu / den null = khong gioi han dau do. Diem kha dung va tien do len hang luon la so lieu hien tai.
+     */
+    KhachHang360DTO xemChiTiet(Long maKhachHang, java.time.LocalDateTime tu, java.time.LocalDateTime den);
+
     // ---- voucher + diem ----
     /** Voucher dang chay co dat diem doi, kem co du diem hay chua. */
     List<VoucherDoiDiemDTO> layVoucherDoiDiem(Long maKhachHang);

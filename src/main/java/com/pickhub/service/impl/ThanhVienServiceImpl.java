@@ -139,6 +139,14 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
     // =====================================================================
     @Override
     public KhachHang360DTO xemChiTiet(Long maKhachHang) {
+        return xemChiTiet(maKhachHang, null, null);
+    }
+
+    @Override
+    public KhachHang360DTO xemChiTiet(Long maKhachHang, LocalDateTime tu, LocalDateTime den) {
+        if (tu != null && den != null && tu.isAfter(den)) {
+            throw new NghiepVuException("Thời gian bắt đầu phải trước thời gian kết thúc");
+        }
         KhachHang k = maKhachHang == null ? null : thanhVienRepository.timTheoId(maKhachHang);
         if (k == null) {
             throw new NghiepVuException("Không tìm thấy khách hàng");
@@ -148,8 +156,8 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
         kq.setKhach(taoDto(k, cauHinh));
         kq.setTienDo(tinhTienDo(k, cauHinh));
 
-        // ---- thong ke tron doi ----
-        Object[] tk = thanhVienRepository.thongKeKhach(maKhachHang);
+        // ---- thong ke (tron doi, hoac trong khoang loc neu co tu / den) ----
+        Object[] tk = thanhVienRepository.thongKeKhach(maKhachHang, tu, den);
         long soHoaDon = tk == null || tk[0] == null ? 0 : ((Number) tk[0]).longValue();
         BigDecimal tong = tk == null || tk[1] == null ? BigDecimal.ZERO : (BigDecimal) tk[1];
         kq.setTongHoaDon(soHoaDon);
@@ -158,7 +166,7 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
         kq.setNgayMuaGanNhat(tk == null || tk[2] == null ? "—" : DinhDangUtil.ngayGio((LocalDateTime) tk[2]));
 
         // ---- toan bo lich su giao dich ----
-        List<HoaDon> hoaDon = thanhVienRepository.layHoaDonCuaKhach(maKhachHang);
+        List<HoaDon> hoaDon = thanhVienRepository.layHoaDonCuaKhach(maKhachHang, tu, den);
         List<Long> maHoaDon = new ArrayList<Long>();
         for (HoaDon h : hoaDon) {
             maHoaDon.add(h.getMaHoaDon());
@@ -192,7 +200,7 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
 
         // ---- sao ke diem ----
         List<DongLichSuDiemDTO> dsDiem = new ArrayList<DongLichSuDiemDTO>();
-        for (LichSuDiem l : thanhVienRepository.layLichSuDiem(maKhachHang)) {
+        for (LichSuDiem l : thanhVienRepository.layLichSuDiem(maKhachHang, tu, den)) {
             DongLichSuDiemDTO d = new DongLichSuDiemDTO();
             d.setNgay(DinhDangUtil.ngayGio(l.getNgayTao()));
             d.setLoai(ThanhVienUtil.tenLoaiDiem(l.getLoai()));
@@ -205,7 +213,7 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
 
         // ---- lich su thang hang ----
         List<DongLichSuHangDTO> dsHang = new ArrayList<DongLichSuHangDTO>();
-        for (LichSuHang l : thanhVienRepository.layLichSuHang(maKhachHang)) {
+        for (LichSuHang l : thanhVienRepository.layLichSuHang(maKhachHang, tu, den)) {
             DongLichSuHangDTO d = new DongLichSuHangDTO();
             d.setNgay(DinhDangUtil.ngayGio(l.getNgayTao()));
             d.setTuHang(ThanhVienUtil.tenHang(cauHinh, l.getTuHang()));
@@ -217,7 +225,7 @@ public class ThanhVienServiceImpl extends BaseServiceImpl implements IThanhVienS
 
         // ---- vi voucher ----
         List<DongViVoucherDTO> dsVi = new ArrayList<DongViVoucherDTO>();
-        for (ViVoucherKhach v : thanhVienRepository.layToanBoVi(maKhachHang)) {
+        for (ViVoucherKhach v : thanhVienRepository.layToanBoVi(maKhachHang, tu, den)) {
             DongViVoucherDTO d = new DongViVoucherDTO();
             d.setMa(v.getPhieuGiamGia().getMaGiamGia());
             d.setTen(v.getPhieuGiamGia().getTenPhieu());
